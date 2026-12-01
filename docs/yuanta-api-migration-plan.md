@@ -141,6 +141,17 @@ theo ngành — ngoài phạm vi repo này.
 | `.github/workflows/backfill_index_ohlcv.yml` *(mới)* | Chạy tay: backfill/re-sync (`mode=additive|upsert`, `dry_run` mặc định `true`) |
 | `scripts/fetch_index_ohlcv.py` | Probe thêm `tv_stock_{ACB,FPT,HPG}` + `v3_price_history_ACB` và ghi `report["stock_check"]` → tự kiểm chứng giả định **A1** mỗi lần workflow chạy |
 
+### Ghi chú vận hành (log build 2026-12-01)
+
+| Dòng log | Có phải lỗi? | Giải thích |
+|---|---|---|
+| `Tổng kết snapshot chỉ số: 22/22 thành công, 0 chỉ số được ghi vào lịch sử` | **Không** | Đây là trạng thái mong muốn: cả 22 chỉ số đã có bar phiên 2026-12-01 từ TradingView, nên `index_transaction` chỉ dùng để đối chiếu/hiển thị điểm tạm thời, không chép trùng sang `index_history.csv`. Nay log nói rõ điều đó |
+| `[Index] VNINDEX: ... ngày 2026-12-01 - CHỐT` | Không | Snapshot lấy lúc sau 15:15 nên `is_final=True`; vì TradingView đã có bar nên không ghi đè |
+| `TIMEOUT ... price_history_foreign/VNINDEX` | Có (nhưng không chặn) | Endpoint khối ngoại cũ vẫn chết; client tự fallback sang field `Foreign*` của v3, không có thì bỏ panel khối ngoại |
+| `Lỗi khi lưu PDF ... write_image() got an unexpected keyword argument 'engine'` | **Có** | plotly 6 bỏ tham số `engine`; kaleido v1 lại cần Chrome. Đã sửa: `save_pdf()` tương thích cả hai + ghim `plotly>=5.18,<6`, `kaleido==0.2.1` |
+| `FutureWarning: Downcasting object dtype arrays on .fillna` | Không | Chỉ là cảnh báo pandas 2.2+; đã bỏ `pd.NA` trong phép chia `pct_MA*` |
+| `Không có file PDF nào để gửi` (job send_email) | Không | Job email giờ thoát sạch thay vì gửi thư không đính kèm khi build không tạo được PDF |
+
 ### Thứ tự chạy sau khi merge (quan trọng)
 
 1. **Fetch Index OHLCV (Yuanta TradingView)** — bước chẩn đoán: mở `data/index_fetch_report.json`,

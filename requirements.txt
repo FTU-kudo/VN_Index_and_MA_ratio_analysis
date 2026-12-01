@@ -1,5 +1,7 @@
 pandas
 requests
-plotly
+# Ghim plotly 5.x + kaleido 0.2.x: >= plotly 6 bỏ tham số `engine` của write_image và kaleido v1
+# yêu cầu Chrome -> workflow xuất PDF (và job send_email) chết. Nâng cấp thì phải thêm bước cài Chrome.
+plotly>=5.18,<6
 python-dotenv
-kaleido
+kaleido==0.2.1

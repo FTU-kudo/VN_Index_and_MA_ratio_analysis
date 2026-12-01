@@ -135,6 +135,30 @@ def _to_vnd(new_df: pd.DataFrame, cached_df: pd.DataFrame | None) -> tuple[pd.Da
     return out, "giữ nguyên (VND)"
 
 
+def save_pdf(fig, pdf_file: str, width: int = 1200, height: int = 850) -> None:
+    """
+    Xuất PDF qua kaleido, tương thích cả plotly cũ và mới:
+      * plotly < 6 (kaleido 0.x): KHÔNG truyền `engine` (kaleido 0.2.1 không nhận tham số này -> TypeError).
+      * plotly >= 6 (kaleido >= 1): yêu cầu Chrome/Chromium. Nếu thiếu, báo lỗi rõ ràng kèm cách cài
+        (`plotly_get_chrome -y`) để workflow không chết im lặng.
+    """
+    try:
+        fig.write_image(pdf_file, format="pdf", width=width, height=height)
+    except TypeError:
+        # plotly cũ hơn nhận `engine="kaleido"`; thử lại một lần để không mất PDF trên môi trường cũ
+        try:
+            fig.write_image(pdf_file, format="pdf", width=width, height=height, engine="kaleido")
+        except Exception as exc:
+            raise RuntimeError(f"kaleido không dùng được: {exc}") from exc
+    except RuntimeError as exc:
+        if "Chrome" in str(exc):
+            raise RuntimeError(
+                "Kaleido v1 cần Chrome để xuất PDF. Cài bằng `plotly_get_chrome -y` "
+                "(hoặc thêm bước đó vào workflow) là xong."
+            ) from exc
+        raise
+
+
 def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date: str, max_workers: int = 5):
     """
     Tải dữ liệu OHLCV từ Yuanta API kết hợp cache CSV cục bộ.
@@ -250,9 +274,9 @@ def process_data(full_df: pd.DataFrame) -> pd.DataFrame:
     ).reset_index()
 
     for w in (10, 20, 50, 200):
-        daily_stats[f"pct_MA{w}"] = (
-            daily_stats[f"gt_ma{w}"] / daily_stats[f"valid_ma{w}"].replace(0, pd.NA) * 100
-        ).fillna(0.0)
+        # Tính bằng float thay vì pd.NA để tránh FutureWarning "Downcasting object dtype" của pandas 2.2+
+        denom = pd.to_numeric(daily_stats[f"valid_ma{w}"], errors="coerce").replace(0, float("nan"))
+        daily_stats[f"pct_MA{w}"] = (pd.to_numeric(daily_stats[f"gt_ma{w}"], errors="coerce") / denom * 100).fillna(0.0)
 
     # Tính tín hiệu giao cắt MA20 vs MA50 (dùng shift(1) để chống look-ahead bias)
     daily_stats = daily_stats.sort_values("time").reset_index(drop=True)
@@ -379,11 +403,13 @@ def get_vnindex(store: IndexStore) -> pd.DataFrame:
 def get_vnindex_foreign(client: YuantaClient, start_date: str, end_date: str) -> pd.DataFrame:
     """Lấy dữ liệu giao dịch Khối ngoại của VNINDEX từ Yuanta API (dữ liệu từ 2025 - hiện tại)."""
     print("Lấy dữ liệu dòng tiền Khối ngoại VNINDEX từ Yuanta API...")
-    foreign_start = max(start_date, "2025-01-01")
-    if foreign_start > end_date:
+    foreign_start = max(str(start_date), "2025-01-01")     # so sánh chuỗi ISO (YYYY-MM-DD) là đúng thứ tự
+    if foreign_start > str(end_date):
         return pd.DataFrame()
     df = client.get_foreign_history("VNINDEX", foreign_start, end_date)
     if df.empty:
+        print("[CẢNH BÁO] Không có dữ liệu khối ngoại VNINDEX (endpoint price_history_foreign lỗi/timeout "
+              "và payload v3 không có field Foreign*) -> biểu đồ bỏ panel khối ngoại, các phần còn lại vẫn đúng.")
         return pd.DataFrame()
     return df[["time", "foreign_net_val", "foreign_net_vol"]]
 
@@ -569,10 +595,10 @@ def plot_market_breadth(
 
     pdf_file = output_file.replace(".html", ".pdf")
     try:
-        fig_pdf.write_image(pdf_file, format="pdf", width=1200, height=850, engine="kaleido")
+        save_pdf(fig_pdf, pdf_file)
         print(f"Đã lưu PDF (có credit): {pdf_file}")
     except Exception as e:
-        print(f"Lỗi khi lưu PDF (có thể do thiếu kaleido): {e}")
+        print(f"Lỗi khi lưu PDF: {type(e).__name__}: {e}")
 
 
 def send_email_with_pdfs(pdf_files):
@@ -605,7 +631,11 @@ def send_email_with_pdfs(pdf_files):
         )
         msg.attach(MIMEText(body, "plain", "utf-8"))
 
-        for file in pdf_files:
+        existing = [f for f in pdf_files if os.path.exists(f)]
+        if not existing:
+            print("Không có file PDF nào để gửi (build trước đó không tạo được PDF). Bỏ qua gửi email.")
+            return
+        for file in existing:
             if os.path.exists(file):
                 with open(file, "rb") as f:
                     part = MIMEApplication(f.read(), Name=os.path.basename(file))
