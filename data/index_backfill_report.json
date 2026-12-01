@@ -1,0 +1,653 @@
+{
+  "generated_at": "2026-12-01 23:27:09 +0700",
+  "mode": "additive",
+  "from": "2010-01-01",
+  "to": "2026-12-01",
+  "codes": [
+    "VN100",
+    "VN30",
+    "VNALL",
+    "VNCOND",
+    "VNCONS",
+    "VNDIAMOND",
+    "VNENE",
+    "VNFIN",
+    "VNFINLEAD",
+    "VNFINSELECT",
+    "VNHEAL",
+    "VNIND",
+    "VNINDEX",
+    "VNIT",
+    "VNMAT",
+    "VNMID",
+    "VNREAL",
+    "VNSI",
+    "VNSML",
+    "VNUTI",
+    "VNX50",
+    "VNXALL"
+  ],
+  "summary": {
+    "rows_before": 64658,
+    "added": 22,
+    "price_updated": 0,
+    "missing_before": 37,
+    "missing_after": 37,
+    "failed": [],
+    "client": {
+      "failed_requests": 0,
+      "rate_limited": 0,
+      "parse_errors": 0,
+      "dropped_bars": 0,
+      "sources": {
+        "tradingview": 22
+      }
+    }
+  },
+  "per_code": {
+    "VN100": {
+      "before": 4214,
+      "fetched": 4215,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4214,
+      "status": "ok"
+    },
+    "VN30": {
+      "before": 4214,
+      "fetched": 4215,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4214,
+      "status": "ok"
+    },
+    "VNALL": {
+      "before": 4214,
+      "fetched": 4215,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4214,
+      "status": "ok"
+    },
+    "VNCOND": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNCONS": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNDIAMOND": {
+      "before": 1750,
+      "fetched": 1751,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 1750,
+      "status": "ok"
+    },
+    "VNENE": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNFIN": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNFINLEAD": {
+      "before": 1750,
+      "fetched": 1751,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 1750,
+      "status": "ok"
+    },
+    "VNFINSELECT": {
+      "before": 1750,
+      "fetched": 1751,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 1750,
+      "status": "ok"
+    },
+    "VNHEAL": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNIND": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNINDEX": {
+      "before": 4215,
+      "fetched": 4216,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4215,
+      "status": "ok"
+    },
+    "VNIT": {
+      "before": 2571,
+      "fetched": 2572,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2571,
+      "status": "ok"
+    },
+    "VNMAT": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNMID": {
+      "before": 4214,
+      "fetched": 4215,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4214,
+      "status": "ok"
+    },
+    "VNREAL": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNSI": {
+      "before": 2333,
+      "fetched": 2334,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2333,
+      "status": "ok"
+    },
+    "VNSML": {
+      "before": 4214,
+      "fetched": 4215,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 4214,
+      "status": "ok"
+    },
+    "VNUTI": {
+      "before": 2705,
+      "fetched": 2706,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2705,
+      "status": "ok"
+    },
+    "VNX50": {
+      "before": 2333,
+      "fetched": 2334,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2333,
+      "status": "ok"
+    },
+    "VNXALL": {
+      "before": 2519,
+      "fetched": 2520,
+      "added": 1,
+      "updated": 0,
+      "unchanged": 2519,
+      "status": "ok"
+    }
+  },
+  "gaps_before": {
+    "VN100": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4214,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VN30": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4214,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNALL": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4214,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNCOND": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNCONS": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNDIAMOND": {
+      "first": "2019-11-21",
+      "last": "2026-11-30",
+      "n_rows": 1750,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNENE": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFIN": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFINLEAD": {
+      "first": "2019-11-21",
+      "last": "2026-11-30",
+      "n_rows": 1750,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFINSELECT": {
+      "first": "2019-11-21",
+      "last": "2026-11-30",
+      "n_rows": 1750,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNHEAL": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNIND": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNINDEX": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4215,
+      "missing_dates": [],
+      "missing_count": 0
+    },
+    "VNIT": {
+      "first": "2016-08-10",
+      "last": "2026-11-30",
+      "n_rows": 2571,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNMAT": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNMID": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4214,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNREAL": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNSI": {
+      "first": "2017-07-24",
+      "last": "2026-11-30",
+      "n_rows": 2333,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNSML": {
+      "first": "2010-01-04",
+      "last": "2026-11-30",
+      "n_rows": 4214,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNUTI": {
+      "first": "2016-01-25",
+      "last": "2026-11-30",
+      "n_rows": 2705,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNX50": {
+      "first": "2017-07-24",
+      "last": "2026-11-30",
+      "n_rows": 2333,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNXALL": {
+      "first": "2016-10-24",
+      "last": "2026-11-30",
+      "n_rows": 2519,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    }
+  },
+  "gaps_after": {
+    "VN100": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4215,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VN30": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4215,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNALL": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4215,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNCOND": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNCONS": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNDIAMOND": {
+      "first": "2019-11-21",
+      "last": "2026-12-01",
+      "n_rows": 1751,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNENE": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFIN": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFINLEAD": {
+      "first": "2019-11-21",
+      "last": "2026-12-01",
+      "n_rows": 1751,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNFINSELECT": {
+      "first": "2019-11-21",
+      "last": "2026-12-01",
+      "n_rows": 1751,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNHEAL": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNIND": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNINDEX": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4216,
+      "missing_dates": [],
+      "missing_count": 0
+    },
+    "VNIT": {
+      "first": "2016-08-10",
+      "last": "2026-12-01",
+      "n_rows": 2572,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNMAT": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNMID": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4215,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNREAL": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNSI": {
+      "first": "2017-07-24",
+      "last": "2026-12-01",
+      "n_rows": 2334,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNSML": {
+      "first": "2010-01-04",
+      "last": "2026-12-01",
+      "n_rows": 4215,
+      "missing_dates": [
+        "2016-03-04"
+      ],
+      "missing_count": 1
+    },
+    "VNUTI": {
+      "first": "2016-01-25",
+      "last": "2026-12-01",
+      "n_rows": 2706,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNX50": {
+      "first": "2017-07-24",
+      "last": "2026-12-01",
+      "n_rows": 2334,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    },
+    "VNXALL": {
+      "first": "2016-10-24",
+      "last": "2026-12-01",
+      "n_rows": 2520,
+      "missing_dates": [
+        "2024-02-06",
+        "2024-05-17"
+      ],
+      "missing_count": 2
+    }
+  }
+}
