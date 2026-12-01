@@ -19,7 +19,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import requests
 
@@ -98,6 +98,21 @@ def is_good(p: dict) -> bool:
     return p.get("json_s") == "ok" and (p.get("n_bars") or 0) > 0
 
 
+# Kiểm chứng GIẢ ĐỊNH A1 (xem docs/yuanta-api-migration-plan.md): endpoint TradingView có trả được
+# bar cho CỔ PHIẾU (không chỉ chỉ số) từ môi trường chạy hiện tại hay không. Đây là câu hỏi quyết định
+# luồng đồng bộ cổ phiếu có chạy lại được không, nên phải nằm trong báo cáo chẩn đoán.
+STOCK_CODES = ("ACB", "FPT", "HPG")
+
+
+def _dates_for_stock_probe(days_back: int = 30) -> dict:
+    """Khoảng ngày cho probe cổ phiếu (nửa đêm giờ VN, giống tham số client dùng thật)."""
+    from yuanta_adapter import history_end_epoch, vn_midnight_epoch
+
+    start = (datetime.now(VN_TZ) - timedelta(days=days_back)).date()
+    return {"symbol": "ACB", "resolution": "1D", "from": vn_midnight_epoch(start),
+            "to": history_end_epoch(), "limit": 100000}
+
+
 def run_probes() -> tuple[list[dict], dict | None]:
     results, winner = [], None
     # Đối chứng: 2 endpoint đã biết là chạy được từ runner
@@ -117,6 +132,25 @@ def run_probes() -> tuple[list[dict], dict | None]:
                 _print_probe(p)
                 if winner is None and is_good(p):
                     winner = {"host": host, "url": url, "profile": prof_name}
+    # Kiểm chứng: TradingView có trả bar cho CỔ PHIẾU không? (giả định A1 - quyết định luồng đồng bộ giá)
+    if winner is not None:
+        for code in STOCK_CODES:
+            params = _dates_for_stock_probe()
+            params["symbol"] = code
+            p = probe(f"tv_stock_{code}", winner["url"], params, PROFILES["browser_basic"])
+            p.update({"kind": "stock_history", "symbol": code})
+            results.append(p)
+            _print_probe(p)
+    # v3 `price_history` (nguồn cũ) — kiểm tra lại xem Yuanta đã bật lại chưa
+    for code in ("ACB",):
+        p = probe(f"v3_price_history_{code}",
+                  f"https://ysradarapi.yuanta.com.vn/api/v3/market_data/market_watch/price_history/{code}",
+                  {"from_date": (datetime.now(VN_TZ) - timedelta(days=30)).strftime("%Y-%m-%d"),
+                   "to_date": datetime.now(VN_TZ).strftime("%Y-%m-%d")},
+                  PROFILES["browser_basic"])
+        p.update({"kind": "stock_history_v3", "symbol": code})
+        results.append(p)
+        _print_probe(p)
     # Khám phá (KHÔNG dùng làm winner): chỉ số có nằm trong endpoint price_history của cổ phiếu không?
     for code in ("VNINDEX", "VN30"):
         d = probe(f"disc_price_history_{code}",
@@ -125,6 +159,18 @@ def run_probes() -> tuple[list[dict], dict | None]:
         results.append(d)
         _print_probe(d)
     return results, winner
+
+
+def _stock_source_check(probes: list[dict]) -> dict:
+    """Kết luận gọn: nguồn nào đang trả được OHLCV CỔ PHIẾU (TradingView / v3 / không có)."""
+    tv = [p for p in probes if p.get("kind") == "stock_history"]
+    v3 = [p for p in probes if p.get("kind") == "stock_history_v3"]
+    tv_ok = [p["symbol"] for p in tv if (p.get("n_bars") or 0) > 0]
+    v3_ok = [p["symbol"] for p in v3 if (p.get("n_records") or 0) > 0]
+    usable = "tradingview" if tv_ok else ("price_history_v3" if v3_ok else "none")
+    return {"tradingview": {"ok": tv_ok, "checked": [p["symbol"] for p in tv]},
+            "price_history_v3": {"ok": v3_ok, "checked": [p["symbol"] for p in v3]},
+            "usable_source_for_stocks": usable}
 
 
 def _print_probe(p: dict) -> None:
@@ -158,6 +204,7 @@ def main() -> int:
     else:
         probes, winner = run_probes()
     report["probes"], report["winner"] = probes, winner
+    report["stock_check"] = _stock_source_check(probes)
 
     codes = sorted({group_index_code(g) for g in INDEX_GROUPS})
     report["codes"] = codes

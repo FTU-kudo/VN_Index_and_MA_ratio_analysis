@@ -83,3 +83,25 @@ def test_probe_follows_js_challenge_like_a_browser():
     _patch_http(fake_get)
     p = f.probe("x", "https://ysradar.yuanta.com.vn/v2/tradingview/history", {"symbol": "VNINDEX"})
     assert f.is_good(p) and p["challenge_followed"] and "jskey=B0C9rGJdyLmkS%2F99ZOP%3D" in calls[-1]
+
+
+def test_probe_checks_stock_history_from_new_source():
+    """Giả định A1 (TradingView có trả bar cho CỔ PHIẾU?) phải được kiểm chứng trong báo cáo chẩn đoán."""
+    def fake_get(url, params=None, headers=None, timeout=None):
+        if "price_history/ACB" in url:            # v3 cũ vẫn chết
+            raise ConnectionError("timed out")
+        return _resp(BARS)
+    _patch_http(fake_get)
+    probes, winner = f.run_probes()
+    assert winner is not None
+    check = f._stock_source_check(probes)
+    assert check["tradingview"]["checked"] == list(f.STOCK_CODES)
+    assert check["usable_source_for_stocks"] == "tradingview"
+    assert any(p["name"] == "v3_price_history_ACB" and p.get("error") for p in probes)
+
+
+def test_stock_source_check_reports_none_when_nothing_works():
+    _patch_http(MagicMock(side_effect=ConnectionError("blocked")))
+    probes, winner = f.run_probes()
+    assert winner is None
+    assert f._stock_source_check(probes)["usable_source_for_stocks"] == "none"
