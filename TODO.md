@@ -11,5 +11,6 @@
 - [x] Adapter `yuanta_adapter.py` cho payload TradingView + fallback v3.
 - [x] `scripts/backfill_index_ohlcv.py` (idempotent, không xoá dữ liệu) + workflow chạy tay.
 - [x] Unit test offline bằng payload thật (`python -m pytest tests -q` → 76 passed).
-- [ ] Xác nhận trên mạng thật: TradingView có trả bar cho **cổ phiếu** từ GitHub runner không (giả định A1).
+- [x] Tự động kiểm chứng giả định A1: probe `tv_stock_*` + `stock_check` trong `data/index_fetch_report.json` (workflow Fetch Index OHLCV).
+- [ ] Chạy workflow theo thứ tự: Fetch Index OHLCV → Backfill (dry-run → additive) → VN-Index and MA Ratio Analysis → Rebuild Pages.
 - [ ] Chạy backfill `--dry-run` rồi `--additive` để vá phiên 2026-11-24 (và mọi lỗ hổng khác).

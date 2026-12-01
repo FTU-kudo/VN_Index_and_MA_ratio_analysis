@@ -139,6 +139,16 @@ theo ngành — ngoài phạm vi repo này.
 | `tests/conftest.py` *(mới)*, `tests/test_yuanta_adapter.py` *(mới)*, `tests/test_backfill.py` *(mới)* | Test offline bằng payload API mới |
 | `.github/workflows/*.yml` | Chạy `pytest` trước build; `git pull --rebase` theo `${GITHUB_REF_NAME}` |
 | `.github/workflows/backfill_index_ohlcv.yml` *(mới)* | Chạy tay: backfill/re-sync (`mode=additive|upsert`, `dry_run` mặc định `true`) |
+| `scripts/fetch_index_ohlcv.py` | Probe thêm `tv_stock_{ACB,FPT,HPG}` + `v3_price_history_ACB` và ghi `report["stock_check"]` → tự kiểm chứng giả định **A1** mỗi lần workflow chạy |
+
+### Thứ tự chạy sau khi merge (quan trọng)
+
+1. **Fetch Index OHLCV (Yuanta TradingView)** — bước chẩn đoán: mở `data/index_fetch_report.json`,
+   xem `stock_check.usable_source_for_stocks` (phải là `tradingview` để luồng cổ phiếu chạy lại được).
+2. **Backfill Index OHLCV** — `dry_run=true` trước, rồi `dry_run=false` + `mode=additive` để vá phiên thiếu.
+3. **VN-Index and MA Ratio Analysis** — build lại biểu đồ/JSON và publish Pages (cần cổ phiếu OK ở bước 1).
+4. **Rebuild Pages (only HTML)** — chỉ khi cần dựng lại `docs/index.html` mà không chạy lại pipeline.
+
 
 ### Cách chạy backfill (tóm tắt — chi tiết trong `README.md`)
 
