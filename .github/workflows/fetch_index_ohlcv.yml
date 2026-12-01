@@ -39,7 +39,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install pandas requests
+          pip install pandas requests pytest
+
+      - name: Chạy unit test (offline, mock payload API mới)
+        run: python -m pytest tests -q
 
       - name: Fetch index OHLCV (probe + tải + báo cáo)
         id: fetch
@@ -68,8 +71,9 @@ jobs:
             if [ -f "$f" ]; then git add -f "$f"; fi
           done
           git commit -m "Update index OHLCV + fetch report [skip ci]" || echo "No changes to commit"
-          git pull --rebase --autostash origin main || true
-          git push
+          # Không hard-code `main`: workflow cũng chạy trên nhánh khác (vd. nhánh sửa lỗi API)
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Báo lỗi nếu không tải được chỉ số nào
         if: steps.fetch.outcome == 'failure'

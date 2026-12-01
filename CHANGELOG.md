@@ -1,6 +1,25 @@
 # Nhật Ký Thay Đổi (Changelog)
 
-Tất cả các thay đổi đáng chú ý của dự án **vnstock-agent-guide** sẽ được ghi lại trong tập tin này.
+Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
+
+## [1.2.0] - 01/12/2026 — Sửa lỗi Yuanta đổi API
+
+### 🐛 Sửa lỗi
+- **Luồng đồng bộ dữ liệu bị gián đoạn**: Yuanta ngừng endpoint `ysradarapi…/market_watch/price_history/{SYMBOL}`
+  (ConnectTimeout trên GitHub Actions) và chuyển sang `ysradar…/v2/tradingview/history`
+  (`{s:"ok", bars:[{t,o,h,l,c,v}]}`). Thêm `yuanta_adapter.py` map payload mới về schema cũ; client
+  tự fallback TradingView → v3 cho cổ phiếu và `price_history` → field `Foreign*` cho khối ngoại.
+- **Dữ liệu bị thiếu** (vd. phiên 2026-11-24): thêm `IndexStore.repair_ohlcv()` + `scripts/backfill_index_ohlcv.py`
+  (idempotent, upsert, không bao giờ xoá dòng cũ) và workflow `backfill_index_ohlcv.yml`.
+- **Đơn vị giá**: nguồn mới trả nghìn VND cho cổ phiếu → tự phát hiện qua ngày chồng lấn và quy đổi về VND
+  (trước đây chỉ chuyển được khi cache ở nghìn VND).
+- **`git pull --rebase origin main`** hard-code trong workflow → dùng `${GITHUB_REF_NAME}`.
+- `pytest tests` không chạy được (3 script thăm dò `vnstock` fail ở bước collect) → `tests/conftest.py`.
+
+### ⚙️ Khác
+- Rate limit thích ứng (429/503 → giãn cách ×2, tối đa 2s) + thống kê `rate_limited` / `parse_errors` / `dropped_bars`.
+- Ghi CSV kho atomic (tmp + `os.replace`).
+- Workflow chạy `python -m pytest tests -q` trước khi build.
 
 ## [1.1.1] - 11/03/2026
 

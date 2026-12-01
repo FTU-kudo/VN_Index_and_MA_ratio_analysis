@@ -38,7 +38,10 @@ jobs:
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install -r requirements.txt pytest
+
+      - name: Chạy unit test (offline, mock payload API mới)
+        run: python -m pytest tests -q
 
       - name: Restore cached OHLC data (tránh tải lại toàn bộ 6 năm mỗi lần)
         uses: actions/cache@v4
@@ -81,9 +84,11 @@ jobs:
           git add -f output/breadth_groups.json 2>/dev/null || true
           git add hose_symbols.txt 2>/dev/null || true
           git add -f data/index_history.csv 2>/dev/null || true
+          git add -f data/index_backfill_report.json 2>/dev/null || true
           git commit -m "Auto-generated analysis report [skip ci]" || echo "No changes to commit"
-          git pull --rebase --autostash origin main || true
-          git push
+          # Không hard-code `main`: workflow cũng chạy trên nhánh khác (vd. nhánh sửa lỗi API)
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload PDFs as artifact
         uses: actions/upload-artifact@v4
@@ -103,7 +108,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
-          ref: main                 # ← FIX cũ: luôn lấy commit mới nhất
+          # Lấy commit mới nhất CỦA NHÁNH ĐANG CHẠY (trước đây hard-code `main` nên chạy trên
+          # nhánh khác sẽ lấy nhầm code/PDF của main)
+          ref: ${{ github.ref_name }}
 
       - name: Set up Python 3.10
         uses: actions/setup-python@v5
