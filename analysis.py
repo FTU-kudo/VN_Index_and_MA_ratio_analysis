@@ -15,6 +15,7 @@ import pandas as pd
 import plotly.graph_objects as plotly_go
 from plotly.subplots import make_subplots
 
+import yuanta_adapter as adapter
 from index_store import IndexStore, group_index_code
 from yuanta_client import FALLBACK_HOSE_SYMBOLS, INDEX_GROUPS, YuantaClient
 
@@ -85,23 +86,53 @@ def get_hose_symbols(
 
 def _align_price_units(cached_df: pd.DataFrame, new_df: pd.DataFrame) -> pd.DataFrame:
     """
-    Cache cũ (thời vnstock) lưu giá theo nghìn VND (vd 20.45), API Yuanta trả VND (20450).
-    Nếu để lẫn, MA200 sẽ sai hoàn toàn. So sánh phần ngày chồng lấn; nếu lệch ~1000 lần thì nhân cache lên 1000.
+    Cache cũ (thời vnstock/v3: nghìn VND, vd 20.45) vs nguồn TradingView mới (VND hoặc nghìn VND tuỳ mã).
+    Nếu để lẫn, MA200 sẽ sai hoàn toàn. Logic phát hiện nằm trong `yuanta_adapter.align_price_units`
+    (so sánh phần ngày chồng lấn; không có overlap thì dùng ngưỡng giá < 500 => nghìn VND).
     """
-    m = cached_df[["symbol", "time", "close"]].merge(
-        new_df[["symbol", "time", "close"]], on=["symbol", "time"], suffixes=("_old", "_new")
-    )
-    m = m[(m["close_old"] > 0) & (m["close_new"] > 0)]
-    if m.empty:
-        return cached_df
-    ratio = float((m["close_new"] / m["close_old"]).median())
-    if 900 <= ratio <= 1100:
-        print(f"[CẢNH BÁO] Cache lưu giá theo nghìn VND (tỷ lệ API/cache ≈ {ratio:.0f}). Đã nhân cache x1000 để đồng nhất đơn vị.")
-        cached_df = cached_df.copy()
+    aligned, info = adapter.align_price_units(cached_df, new_df)
+    if info.get("scaled_symbols"):
+        print(f"[CẢNH BÁO] Cache lưu giá theo nghìn VND (phát hiện qua {info['method']}, "
+              f"tỷ lệ API/cache ≈ {info['ratio']:.0f}). Đã nhân x1000 để đồng nhất đơn vị "
+              f"cho {len(info['scaled_symbols'])} mã.")
+    return aligned
+
+
+def _to_vnd(new_df: pd.DataFrame, cached_df: pd.DataFrame | None) -> tuple[pd.DataFrame, str]:
+    """
+    Quy đổi giá của nguồn mới về VND (đơn vị của dữ liệu lịch sử trong repo).
+
+    Quy tắc:
+      1. Cache cũ có sẵn -> suy đơn vị của cache. Nếu cache là VND và nguồn mới là nghìn VND thì nhân 1000.
+         (nhận biết bằng tỷ lệ close_old / close_new ≈ 1000 trên các ngày chồng lấn).
+      2. Không có cache -> chỉ coi là nghìn VND khi TOÀN BỘ giá của nguồn < 500 (chỉ số, hoặc cache trống).
+         Cổ phiếu lẻ bị bỏ qua, tránh nhân 1000 cho cổ phiếu giá thấp.
+    """
+    if new_df.empty:
+        return new_df, "không có dữ liệu"
+    out = new_df.copy()
+    if cached_df is not None and not cached_df.empty:
+        old_unit = adapter.infer_price_unit(cached_df)      # 1.0 = cache VND, 1000.0 = cache nghìn VND
+        merged = out[["symbol", "time", "close"]].merge(
+            cached_df[["symbol", "time", "close"]], on=["symbol", "time"], how="inner", suffixes=("", "_old")
+        )
+        merged = merged[(merged["close_old"] > 0) & (merged["close"] > 0)]
+        if not merged.empty:
+            ratio = float((merged["close_old"] / merged["close"]).median())
+            if old_unit == 1.0 and 900 <= ratio <= 1100:
+                for c in ("open", "high", "low", "close"):
+                    out[c] = pd.to_numeric(out[c], errors="coerce") * 1000.0
+                return out, f"nhân 1000 (tỷ lệ cache/nguồn ≈ {ratio:.0f})"
+            if old_unit == 1000.0 and 0.0009 <= ratio <= 0.0011:
+                for c in ("open", "high", "low", "close"):
+                    out[c] = pd.to_numeric(out[c], errors="coerce") * 1000.0
+                return out, f"nhân 1000 (cache là nghìn VND, tỷ lệ ≈ {ratio:.3f})"
+            return out, f"giữ nguyên (tỷ lệ cache/nguồn ≈ {ratio:.2f})"
+    if adapter.infer_price_unit(out) == 1000.0:
         for c in ("open", "high", "low", "close"):
-            if c in cached_df.columns:
-                cached_df[c] = cached_df[c] * 1000.0
-    return cached_df
+            out[c] = pd.to_numeric(out[c], errors="coerce") * 1000.0
+        return out, "nhân 1000 (không có cache để so; mọi giá < 500 => nghìn VND)"
+    return out, "giữ nguyên (VND)"
 
 
 def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date: str, max_workers: int = 5):
@@ -131,8 +162,10 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
     completed = 0
 
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        # Nguồn CHÍNH là TradingView (`get_stock_history`); v3 price_history đã timeout từ 12/2026
+        # và được dùng làm fallback tự động bên trong client.
         future_to_sym = {
-            executor.submit(client.get_price_history, sym, fetch_start, end_date): sym
+            executor.submit(client.get_stock_history, sym, fetch_start, end_date): sym
             for sym in symbols
         }
         for future in as_completed(future_to_sym):
@@ -150,7 +183,9 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
 
     print(
         f"Tổng kết tải giá: {len(all_data)}/{total} mã có dữ liệu | "
-        f"request lỗi={client.failed_requests} | JSON rỗng={client.empty_payloads}"
+        f"request lỗi={client.failed_requests} | JSON rỗng={client.empty_payloads} | "
+        f"bị giới hạn={client.rate_limited} | payload sai schema={client.parse_errors} | "
+        f"bar bị loại={client.dropped_bars} | nguồn={client.source_usage}"
     )
     if not all_data:
         # fetch_start luôn lùi 14 ngày so với cache => nếu API hoạt động thì CHẮC CHẮN có dữ liệu mới.
@@ -159,7 +194,14 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
         sys.exit(1)
 
     new_df = pd.concat(all_data, ignore_index=True)
-    new_df["time"] = pd.to_datetime(new_df["time"]).dt.date
+    new_df["time"] = [adapter.to_date(t) for t in new_df["time"]]
+    new_df = new_df[new_df["time"].notna()]
+    # Nguồn TradingView có thể trả giá theo nghìn VND trong khi v3 trả VND. QUAN TRỌNG: chỉ quy đổi
+    # theo ngày (không theo cả mã) - hàng xóm của một mã là chính mã đó ở ngày khác. Suy đơn vị từ
+    # cache VND cũ rồi áp cho dòng mới của cùng ngày: tránh trường hợp cổ phiếu giá thấp (VOS ~3.200đ)
+    # bị hiểu nhầm là nghìn VND rồi bị nhân 1000.
+    new_df, unit_info = _to_vnd(new_df, cached_df)
+    print(f"[Đơn vị giá] nguồn mới -> VND ({unit_info})")
 
     if cached_df is not None:
         cached_df = _align_price_units(cached_df, new_df)

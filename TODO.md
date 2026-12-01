@@ -6,3 +6,10 @@
 - [ ] Test locally by serving `website/` and verifying the JSON fetch path.
 
 
+
+## Sau khi Yuanta đổi API (12/2026)
+- [x] Adapter `yuanta_adapter.py` cho payload TradingView + fallback v3.
+- [x] `scripts/backfill_index_ohlcv.py` (idempotent, không xoá dữ liệu) + workflow chạy tay.
+- [x] Unit test offline bằng payload thật (`python -m pytest tests -q` → 76 passed).
+- [ ] Xác nhận trên mạng thật: TradingView có trả bar cho **cổ phiếu** từ GitHub runner không (giả định A1).
+- [ ] Chạy backfill `--dry-run` rồi `--additive` để vá phiên 2026-11-24 (và mọi lỗ hổng khác).
