@@ -2,6 +2,16 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.2.1] - 01/12/2026 — Sửa lỗi xuất PDF + log gây hiểu nhầm
+
+- **PDF không được tạo** (`write_image() got an unexpected keyword argument 'engine'`): thêm `save_pdf()`
+  tương thích plotly 5 & 6, ghim `plotly>=5.18,<6` + `kaleido==0.2.1`, và báo rõ khi kaleido v1 thiếu Chrome.
+- **Log "0 chỉ số được ghi vào lịch sử"** gây hiểu nhầm là lỗi: nay nói rõ 0 dòng là bình thường khi
+  TradingView đã có bar của phiên đó (không chép trùng, không ghi đè).
+- `send_email_with_pdfs`: không gửi thư rỗng khi build không tạo được PDF.
+- Bỏ `FutureWarning` downcasting trong `process_data` (pandas 2.2+).
+- `get_vnindex_foreign`: so sánh ngày dạng chuỗi ISO + log rõ khi thiếu dữ liệu khối ngoại.
+
 ## [1.2.0] - 01/12/2026 — Sửa lỗi Yuanta đổi API
 
 ### 🐛 Sửa lỗi

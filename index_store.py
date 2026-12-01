@@ -323,8 +323,17 @@ class IndexStore:
 
     # ------------------------------------------------------- bổ sung: snapshot phiên hiện tại
     def update_from_api(self, client: YuantaClient, codes: Iterable[str]) -> Dict[str, dict]:
-        """Lấy snapshot mới nhất của từng mã chỉ số. Chỉ GHI VÀO FILE khi phiên đã chốt (is_final)."""
+        """
+        Lấy snapshot mới nhất của từng mã chỉ số (chỉ để HIỂN THỊ: điểm tạm thời, tăng/giảm trong phiên).
+
+        Chỉ GHI vào index_history.csv khi phiên đã chốt (is_final) VÀ ngày đó chưa có trong OHLCV:
+          * 0 dòng được ghi KHÔNG phải lỗi - nghĩa là TradingView đã có bar của phiên đó cho mọi chỉ số
+            (trường hợp bình thường sau khi sửa API), nên không cần chép trùng sang file history.
+          * Nếu có ngày TradingView còn thiếu, câu "N chỉ số được ghi" sẽ > 0 và các dòng đó được đối
+            chiếu với `ref` của index_transaction để phát hiện lệch nguồn.
+        """
         rows = []
+        skipped_existing: List[str] = []
         code_list = list(dict.fromkeys(str(c).upper() for c in codes))
         for code in code_list:
             snap = client.get_index_snapshot(code)
@@ -340,10 +349,18 @@ class IndexStore:
                 if ex.empty:
                     rows.append({"time": snap["date"], "code": code, "close": snap["close"], "ref": snap["ref"], "source": SNAPSHOT_SOURCE})
                 else:  # đã có OHLCV từ TradingView -> chỉ đối chiếu, không ghi đè
+                    skipped_existing.append(code)
                     diff = abs(float(ex["close"].iloc[-1]) - snap["close"]) / snap["close"]
                     if diff > 0.001:
                         print(f"  [CẢNH BÁO] {code} {snap['date']}: TradingView={ex['close'].iloc[-1]} khác index_transaction={snap['close']} ({diff:.2%}). Giữ TradingView.")
-        print(f"Tổng kết snapshot chỉ số: {len(self.snapshots)}/{len(code_list)} thành công, {len(rows)} chỉ số được ghi vào lịch sử.")
+
+        if rows:
+            print(f"Tổng kết snapshot chỉ số: {len(self.snapshots)}/{len(code_list)} thành công, "
+                  f"{len(rows)} chỉ số được ghi vào lịch sử (các mã còn lại TradingView còn thiếu ngày này).")
+        else:
+            print(f"Tổng kết snapshot chỉ số: {len(self.snapshots)}/{len(code_list)} thành công, 0 chỉ số cần ghi vào lịch sử "
+                  f"- bình thường: {len(skipped_existing)} mã đã có bar của phiên này từ TradingView "
+                  f"(không chép trùng, không ghi đè).")
         if not self.snapshots:
             print("[CẢNH BÁO] KHÔNG lấy được snapshot của chỉ số nào -> web sẽ không có điểm số. "
                   "Xem các dòng [YuantaClient] phía trên (HTTP status / body không phải JSON).")

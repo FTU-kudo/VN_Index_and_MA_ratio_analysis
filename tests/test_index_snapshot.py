@@ -57,3 +57,32 @@ def test_group_codes():
 
 def test_bad_payload_returns_none():
     assert _client({"success": True, "response": []}).get_index_snapshot("VNINDEX") is None
+
+
+def test_no_rows_written_when_tradingview_already_has_the_session(tmp_path, capsys):
+    """Trạng thái bình thường sau khi sửa API: snapshot OK nhưng TradingView đã có bar -> 0 dòng ghi,
+    và thông điệp phải nói rõ là bình thường (trước đây gây hiểu nhầm là lỗi)."""
+    day = datetime.now(VN_TZ) - timedelta(days=3)
+    st = IndexStore(str(tmp_path / "h.csv"))
+    st.upsert_ohlcv(pd.DataFrame({"time": [day.date()], "code": ["VNREAL"], "open": 3200.0, "high": 3300.0,
+                                  "low": 3100.0, "close": 3276.85, "volume": 1.0, "source": "yuanta_tradingview"}))
+    st.upsert_ohlcv(pd.DataFrame({"time": [day.date()], "code": ["VNINDEX"], "open": 1700.0, "high": 1710.0,
+                                  "low": 1690.0, "close": 1700.0, "volume": 1.0, "source": "yuanta_tradingview"}))
+    snaps = {"VNREAL": {"code": "VNREAL", "date": day.strftime("%Y-%m-%d"), "close": 3276.85, "ref": 3233.6,
+                        "change": 43.25, "change_pct": 1.34, "is_final": True}}
+    client = MagicMock(); client.get_index_snapshot.side_effect = lambda c: snaps.get(c)
+    st.update_from_api(client, ["VNREAL", "VNINDEX"])
+    out = capsys.readouterr().out
+    assert st.df.empty                                   # không ghi dòng nào vào index_history
+    assert "0 chỉ số cần ghi vào lịch sử" in out
+    assert "TradingView" in out and "không chép trùng" in out
+
+
+def test_snapshot_row_written_when_tradingview_lacks_the_session(tmp_path):
+    day = datetime.now(VN_TZ) - timedelta(days=3)
+    st = IndexStore(str(tmp_path / "h.csv"))
+    snap = {"code": "VNREAL", "date": day.strftime("%Y-%m-%d"), "close": 3276.85, "ref": 3233.6,
+            "change": 43.25, "change_pct": 1.34, "is_final": True}
+    client = MagicMock(); client.get_index_snapshot.return_value = snap
+    st.update_from_api(client, ["VNREAL"])
+    assert len(st.df) == 1 and st.df["source"].iloc[0] == "yuanta_index_transaction"
