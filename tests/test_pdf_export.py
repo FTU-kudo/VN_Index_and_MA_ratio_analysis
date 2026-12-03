@@ -3,6 +3,10 @@ Test cho `analysis.save_pdf` - xuất PDF sau khi plotly/kaleido đổi API.
 
 Lỗi từng gặp trên GitHub Actions: `write_image() got an unexpected keyword argument 'engine'`
 (kaleido 0.2.1 không nhận `engine=...`), nên PDF không được tạo -> job send_email không có file.
+
+LƯU Ý (sự cố 2026-12-01): workflow "Fetch Index OHLCV" chỉ cài `pandas requests pytest` (không cần
+plotly để tải dữ liệu), nên `import analysis` ở đây từng làm hỏng CẢ job vì lỗi collection. Vì vậy
+module này SKIP khi thiếu plotly, thay vì làm fail workflow dữ liệu.
 """
 import os
 import sys
@@ -13,7 +17,10 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from unittest.mock import MagicMock
 
-import analysis
+# `analysis` import plotly ở cấp module -> chỉ chạy test khi môi trường có plotly
+pytest.importorskip("plotly", reason="workflow dữ liệu không cài plotly (xem docs/yuanta-api-migration-plan.md)")
+
+import analysis  # noqa: E402
 
 
 def _fig(raises=None):

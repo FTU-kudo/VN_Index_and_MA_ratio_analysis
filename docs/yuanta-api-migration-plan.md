@@ -151,6 +151,7 @@ theo ngành — ngoài phạm vi repo này.
 | `Lỗi khi lưu PDF ... write_image() got an unexpected keyword argument 'engine'` | **Có** | plotly 6 bỏ tham số `engine`; kaleido v1 lại cần Chrome. Đã sửa: `save_pdf()` tương thích cả hai + ghim `plotly>=5.18,<6`, `kaleido==0.2.1` |
 | `FutureWarning: Downcasting object dtype arrays on .fillna` | Không | Chỉ là cảnh báo pandas 2.2+; đã bỏ `pd.NA` trong phép chia `pct_MA*` |
 | `Không có file PDF nào để gửi` (job send_email) | Không | Job email giờ thoát sạch thay vì gửi thư không đính kèm khi build không tạo được PDF |
+| `fetch` job failed 26s ở bước pytest: `ModuleNotFoundError: No module named 'plotly'` (run 47087735749) | **Có** — hồi quy do PR #13 | `tests/test_pdf_export.py` import `analysis` (module này import plotly) trong khi workflow "Fetch Index OHLCV" chỉ cài `pandas requests pytest`. Đã sửa: test dùng `pytest.importorskip("plotly")`, bước pytest của 2 workflow dữ liệu có `continue-on-error: true`, và thêm `tests/test_import_hygiene.py` để chặn tái phát |
 
 ### Thứ tự chạy sau khi merge (quan trọng)
 

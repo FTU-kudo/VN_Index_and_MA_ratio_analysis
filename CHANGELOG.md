@@ -2,6 +2,17 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.2.2] - 01/12/2026 — Sửa hồi quy làm hỏng workflow "Fetch Index OHLCV"
+
+- Workflow dữ liệu fail ở bước pytest (`ModuleNotFoundError: plotly`): `tests/test_pdf_export.py`
+  import `analysis` → kéo theo plotly, trong khi workflow chỉ cài `pandas requests pytest`. Nay test
+  dùng `pytest.importorskip("plotly")`.
+- Bước pytest của **Fetch Index OHLCV** và **Backfill Index OHLCV** chuyển sang `continue-on-error: true`:
+  test không bao giờ được chặn việc lấy/khôi phục dữ liệu. Job build (đã cài đủ requirements) vẫn giữ
+  test làm cổng chất lượng.
+- Thêm `tests/test_import_hygiene.py`: chặn module test import package nặng mà không `importorskip`,
+  và chặn workflow chạy pytest khi thiếu plotly mà không có `continue-on-error`.
+
 ## [1.2.1] - 01/12/2026 — Sửa lỗi xuất PDF + log gây hiểu nhầm
 
 - **PDF không được tạo** (`write_image() got an unexpected keyword argument 'engine'`): thêm `save_pdf()`

@@ -40,8 +40,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
 
+      # Job này cài đủ `requirements.txt` (có plotly/kaleido) -> test phải xanh, giữ làm cổng chất lượng
       - name: Chạy unit test (offline, mock payload API mới)
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -p no:cacheprovider
 
       - name: Restore cached OHLC data (tránh tải lại toàn bộ 6 năm mỗi lần)
         uses: actions/cache@v4
