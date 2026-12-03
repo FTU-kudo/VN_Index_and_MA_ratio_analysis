@@ -210,6 +210,37 @@ window.BREADTH_DATA = {groups_json};
      Mặc định: chỉ bật > MA50 và > MA200. */
   var maVisible = { ma10: false, ma20: false, ma50: true, ma200: true };
 
+  /* ── Tooltip của trace chỉ số: O / H / L + Vol + các MA Ratio đang bật ──────────────
+     Một nguồn duy nhất cho cả lúc đổi nhóm (updateGroupChart) lẫn lúc bấm checkbox
+     (refreshIndexHover) -> không thể lệch nhau. customdata luôn 8 cột theo thứ tự
+     [O, H, L, Vol, pct_MA10, pct_MA20, pct_MA50, pct_MA200] nên ẩn MA nào cũng đúng. */
+  var OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' };
+  /* Vol: tím đậm — nổi bật, không trùng màu O/H/L và không trùng 4 màu đường MA. */
+  var VOL_COLOR = '#7c3aed';
+  var ohlcRow = '<span style="color:' + OHLC_COLORS.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
+                ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
+                ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
+  /* Dòng MA Ratio — màu khớp các đường ở tầng dưới. */
+  var MA_HOVER = [
+    { key: 'pct_MA10', role: 'ma10', name: '> MA10', color: '#17becf' },
+    { key: 'pct_MA20', role: 'ma20', name: '> MA20', color: '#d62728' },
+    { key: 'pct_MA50', role: 'ma50', name: '> MA50', color: '#2ca02c' },
+    { key: 'pct_MA200', role: 'ma200', name: '> MA200', color: '#ff7f0e' }
+  ];
+  /* CHỈ in những MA người dùng đang bật (checkbox) -> "chỉ hiện thông số mình muốn". */
+  function maRowFor(state) {
+    return MA_HOVER.filter(function (m) { return state[m.role]; }).map(function (m) {
+      return '<span style="color:' + m.color + '">●</span> <b>' + m.name + '</b>' +
+             ' %{customdata[' + (4 + MA_HOVER.indexOf(m)) + ']:.1f}%';
+    }).join('<br>');
+  }
+  function indexHoverTpl(state, lab) {
+    var tail = maRowFor(state);
+    return '<b>' + lab + '</b> %{y:,.2f}<br>' + ohlcRow +
+           '<br><span style="color:' + VOL_COLOR + '"><b>Vol</b> %{customdata[3]:,.0f}</span>' +
+           (tail ? '<br>' + tail : '') + '<extra></extra>';
+  }
+
   /* Biểu đồ 2 tầng đã dựng sẵn trong HTML nguồn (analysis.py):
        Tầng 1 (60%): chỉ số nhóm + tín hiệu Mua/Bán
        Tầng 2 (40%): các đường > MA (%), trục Y cố định 0–100% + mốc 20/50/80%  */
@@ -496,7 +527,8 @@ window.BREADTH_DATA = {groups_json};
 
     var idxOHLCV = gData.index_ohlcv;
     /* customdata: [O, H, L, Vol, % > MA10, % > MA20, % > MA50, % > MA200]
-       -> tooltip đường chỉ số hiện ĐỒNG THỜI điểm số + O/H/L + toàn bộ MA Ratio. */
+       -> tooltip đường chỉ số hiện ĐỒNG THỜI điểm số + O/H/L + Vol + các MA Ratio
+       người dùng đang bật. Luôn đủ 8 cột để ẩn MA nào cũng không lệch vị trí dữ liệu. */
     var MA_CD_KEYS = ['pct_MA10', 'pct_MA20', 'pct_MA50', 'pct_MA200'];
     var cd = dates.map(function (_, i) {
       var row = idxOHLCV
@@ -508,24 +540,7 @@ window.BREADTH_DATA = {groups_json};
       });
       return row;
     });
-    /* O / H / L tô 3 màu khác nhau cho dễ đọc (Plotly cho phép <span style="color:...">). */
-    var OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' };
-    var ohlcRow = '<span style="color:' + OHLC_COLORS.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
-                  ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
-                  ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
-    /* Dòng MA Ratio trong CÙNG tooltip (customdata[4..7]) — khớp màu với các đường ở tầng dưới. */
-    var MA_HOVER = [
-      { key: 'pct_MA10', name: '> MA10', color: '#17becf' },
-      { key: 'pct_MA20', name: '> MA20', color: '#d62728' },
-      { key: 'pct_MA50', name: '> MA50', color: '#2ca02c' },
-      { key: 'pct_MA200', name: '> MA200', color: '#ff7f0e' }
-    ];
-    var maRow = MA_HOVER.map(function (m, k) {
-      return '<span style="color:' + m.color + '">●</span> <b>' + m.name + '</b> %{customdata[' + (4 + k) + ']:.1f}%';
-    }).join('<br>');
-    var idxTpl = '<b>' + label + '</b> %{y:,.2f}<br>' + ohlcRow +
-                 '<br>Vol %{customdata[3]:,.0f}<br>' + maRow + '<extra></extra>';
-
+    var idxTpl = indexHoverTpl(maVisible, label);
     idxIdx.forEach(function (i) {
       traces[i] = Object.assign({}, traces[i], {
         x: times, y: clean(gData.index_points),
@@ -607,6 +622,18 @@ window.BREADTH_DATA = {groups_json};
       var cb = document.getElementById(m.id);
       if (cb) cb.checked = !!maVisible[m.role];
     });
+  }
+
+  /* Tooltip của trace chỉ số chỉ in những MA đang bật (checkbox).
+     Cần chạy lại mỗi khi đổi checkbox/legend, và sau mỗi lần đổi nhóm (updateGroupChart
+     dựng lại hovertemplate). */
+  function refreshIndexHover(gdiv) {
+    if (!gdiv || !gdiv.data) return;
+    var idx = indicesFor(gdiv, 'index');
+    if (!idx.length) return;
+    var state = { ma10: !!maVisible.ma10, ma20: !!maVisible.ma20,
+                  ma50: !!maVisible.ma50, ma200: !!maVisible.ma200 };
+    Plotly.restyle(gdiv, { hovertemplate: indexHoverTpl(state, indexLabel(currentGroup)) }, idx);
   }
 
   /* Áp trạng thái ẩn/hiện đã ghi nhớ cho mọi trace > MA. */
@@ -698,6 +725,7 @@ window.BREADTH_DATA = {groups_json};
       if (idx.length) {
         Plotly.restyle(gdiv, { visible: cb.checked ? true : 'legendonly' }, idx);
       }
+      refreshIndexHover(gdiv);
     });
   }
 
@@ -742,12 +770,14 @@ window.BREADTH_DATA = {groups_json};
               var cb = document.getElementById(m.id);
               if (cb) cb.checked = maVisible[m.role];
             });
+            refreshIndexHover(gd);
           }, 60);
         });
       }
 
       applyMaVisibility(gd);
       applyUI(gd);
+      refreshIndexHover(gd);
       renderIndexInfo(currentGroup);
     } else if (++tries >= 100) {
       clearInterval(timer);

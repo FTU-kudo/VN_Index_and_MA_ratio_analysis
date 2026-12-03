@@ -2,6 +2,42 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.5] - 01/12/2026 — Tooltip chỉ hiện MA đang bật + Vol có màu riêng
+
+### ✨ Thay đổi
+**1. Tooltip "chỉ hiện thông số mình muốn".** Bảng hover của đường chỉ số nay chỉ in những
+tỷ lệ `> MA` đang được **tích checkbox** ở thanh trên — bỏ tick `> MA10`/`> MA20` thì hai dòng
+đó biến khỏi tooltip ngay, không phải rê mắt bỏ qua.
+
+- Mặc định (MA50 + MA200 bật) tooltip chỉ có 2 dòng MA, đúng như ảnh chụp.
+- Ẩn **hết** MA thì tooltip vẫn giữ chỉ số + O/H/L + Vol (không còn dòng MA nào, không có dòng trống).
+- Bấm thẳng vào legend cũng cập nhật tooltip theo.
+- Rê chuột tầng 2 vẫn dùng được như trước; đổi nhóm ngành vẫn giữ lựa chọn checkbox **và** tooltip
+  đúng theo lựa chọn đó.
+
+**2. Vol có màu nổi bật riêng.** Khối lượng trước đây cùng màu chữ với O/H/L. Nay `Vol` tô
+**tím `#7c3aed`** + in đậm — nổi bật, không trùng 3 màu O/H/L (`#2563eb`, `#16a34a`, `#dc2626`)
+và không trùng 4 màu đường MA.
+
+### 🔧 Kỹ thuật
+- `customdata` của trace chỉ số **giữ nguyên 8 cột** theo thứ tự cố định
+  `[O, H, L, Vol, pct_MA10, pct_MA20, pct_MA50, pct_MA200]`. Khi in, cột được tra theo
+  `MA_HOVER_ORDER` (`analysis.py`) / `MA_HOVER.indexOf(m)` (`build_pages.py`) — nhờ vậy ẩn MA nào
+  cũng **không lệch số liệu** (test khoá lại: chỉ in MA200 vẫn phải trỏ `customdata[7]`).
+- Một nguồn duy nhất cho template: `analysis.INDEX_HOVER` + `hover_ma_row()` lúc build chart, và
+  `indexHoverTpl()` / `maRowFor()` trong `build_pages.BOTTOM_SNIPPET` lúc runtime (đổi nhóm,
+  bấm checkbox, bấm legend) — trước đây template nằm trong closure của `updateGroupChart` nên
+  không cập nhật được khi bấm checkbox.
+- `MA_HOVER_DEFAULT = ("pct_MA50", "pct_MA200")` khớp đúng trạng thái checkbox mặc định.
+
+### 🧪 Test
+- +3 test pipeline: tooltip mặc định chỉ in MA50/MA200, ẩn MA vẫn giữ đúng vị trí cột customdata,
+  `HOVER_VOL_COLOR` khác toàn bộ màu O/H/L & MA và có mặt ở cả Python lẫn JS.
+- Sửa 3 test cũ vốn giả định "tooltip luôn in cả 4 MA".
+- Kiểm chứng bằng jsdom: mặc định (2 dòng MA) → bật cả 4 → tắt còn MA20+MA200 → đổi nhóm VN30
+  (lựa chọn được giữ) → tắt hết MA → chỉ bật MA10 → dark mode + EN. Không lộ markup, không dòng trống.
+- Tổng: **158 passed**.
+
 ## [1.4.4] - 01/12/2026 — Một tooltip hiện cả chỉ số và MA Ratio
 
 ### ✨ Thay đổi

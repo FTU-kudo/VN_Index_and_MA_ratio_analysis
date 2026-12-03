@@ -381,21 +381,26 @@ def test_runtime_template_colors_ohlc():
 # ── 7. Tooltip gộp: chỉ số + O/H/L + MA Ratio trong MỘT bảng ──────────────────
 # Yêu cầu: "xem kết quả chỉ số và kết quả MA Ratio cùng một lúc".
 
+def _index_trace(fig):
+    return [t for t in fig.data if "customdata[3]" in (t.hovertemplate or "")
+            and "Vol" in (t.hovertemplate or "")][0]
+
+
 def test_index_customdata_has_ma_ratio_columns():
-    fig = _figure()
-    idx = [t for t in fig.data if "customdata[4]" in (t.hovertemplate or "")][0]
+    """customdata LUÔN đủ 8 cột [O,H,L,Vol,+4 tỷ lệ MA], kể cả khi tooltip chỉ in 2 MA."""
+    idx = _index_trace(_figure())
     assert idx.customdata is not None
-    assert len(idx.customdata[0]) >= 8, "cần [O, H, L, Vol, 4 tỷ lệ MA]"
-    for k in range(4, 8):
-        assert f"customdata[{k}]" in idx.hovertemplate
+    assert len(idx.customdata[0]) == 8
 
 
-def test_index_tooltip_lists_all_four_ma_ratios():
-    fig = _figure()
-    idx = [t for t in fig.data if "customdata[4]" in (t.hovertemplate or "")][0]
-    plain = html.unescape(idx.hovertemplate)
-    for label in ("> MA10", "> MA20", "> MA50", "> MA200"):
-        assert label in plain
+def test_index_tooltip_shows_only_default_ma_ratios():
+    """Mặc định chỉ in > MA50 + > MA200 (khớp checkbox mặc định), KHÔNG in cả 4."""
+    plain = html.unescape(_index_trace(_figure()).hovertemplate)
+    # "> MA200" chứa "> MA20" -> phải khớp tới thẻ đóng </b> của nhãn
+    assert "> MA50</b>" in plain and "> MA200</b>" in plain
+    assert "> MA10</b>" not in plain and "> MA20</b>" not in plain
+    # vị trí cột phải theo MA_HOVER_ORDER, không theo thứ tự đang bật
+    assert "customdata[6]" in plain and "customdata[7]" in plain
 
 
 def test_hover_ma_row_uses_line_colors():
@@ -406,12 +411,32 @@ def test_hover_ma_row_uses_line_colors():
     assert row.count("%{customdata[") == 4
 
 
-def test_runtime_tooltip_builds_ma_customdata():
+def test_hover_ma_row_subset_keeps_column_positions():
+    """Ẩn MA10/MA20 mà in MA50 => vẫn phải trỏ customdata[6], không phải [4]."""
+    row = analysis.hover_ma_row(["pct_MA200"], analysis.MA_LINE_COLORS)
+    assert "customdata[7]" in row
+    assert "customdata[4]" not in row
+
+
+def test_vol_has_its_own_colour():
+    """Vol phải có màu nổi bật riêng, khác O/H/L và khác 4 màu MA."""
+    used = list(analysis.HOVER_OHLC_COLORS.values()) + list(analysis.MA_LINE_COLORS.values())
+    assert analysis.HOVER_VOL_COLOR.lower() not in [c.lower() for c in used]
+    assert analysis.HOVER_VOL_COLOR in _index_trace(_figure()).hovertemplate
+    assert analysis.HOVER_VOL_COLOR in build_pages.BOTTOM_SNIPPET
+
+
+def test_runtime_tooltip_respects_checkbox_state():
     js = build_pages.BOTTOM_SNIPPET
     assert "MA_CD_KEYS = ['pct_MA10', 'pct_MA20', 'pct_MA50', 'pct_MA200']" in js
     assert "var MA_HOVER = [" in js
-    assert "customdata[' + (4 + k) + ']" in js
-    # màu phải khớp nguồn Python
+    # chỉ in MA đang bật
+    assert "MA_HOVER.filter(function (m) { return state[m.role]; })" in js
+    # cột customdata lấy theo vị trí cố định trong MA_HOVER
+    assert "4 + MA_HOVER.indexOf(m)" in js
+    # bấm checkbox / legend phải dựng lại tooltip
+    assert "function refreshIndexHover" in js
+    assert js.count("refreshIndexHover(") >= 4
     for color in analysis.MA_LINE_COLORS.values():
         assert color in js
 
