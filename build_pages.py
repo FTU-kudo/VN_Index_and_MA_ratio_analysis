@@ -492,7 +492,12 @@ window.BREADTH_DATA = {groups_json};
     var cd = idxOHLCV ? dates.map(function (_, i) {
       return [idxOHLCV.o[i], idxOHLCV.h[i], idxOHLCV.l[i], idxOHLCV.v[i]];
     }) : null;
-    var idxTpl = '<b>' + label + '</b> %{y:,.2f}<br>O %{customdata[0]:,.2f} · H %{customdata[1]:,.2f} · L %{customdata[2]:,.2f}' +
+    /* O / H / L tô 3 màu khác nhau cho dễ đọc (Plotly cho phép <span style="color:...">). */
+    var OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' };
+    var ohlcRow = '<span style="color:' + OHLC_COLORS.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
+                  ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
+                  ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
+    var idxTpl = '<b>' + label + '</b> %{y:,.2f}<br>' + ohlcRow +
                  '<br>Vol %{customdata[3]:,.0f}<extra></extra>';
 
     idxIdx.forEach(function (i) {

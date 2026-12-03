@@ -91,6 +91,18 @@ function snapshot() {
   };
 }
 
+async function hoverSnapshot(w) {
+  const gd = w.document.querySelector('.js-plotly-plot');
+  await w.Plotly.Fx.hover(gd, [{ curveNumber: 0, pointNumber: 700 }]);
+  await new Promise((r) => setTimeout(r, 450));
+  const tip = gd.querySelector('.hoverlayer');
+  if (!tip) return null;
+  const spans = [...tip.querySelectorAll('tspan')].map((t) => ({
+    text: t.textContent.trim(), style: t.getAttribute('style') || '',
+  }));
+  return { spans, raw: tip.textContent || '' };
+}
+
 const out = {};
 setTimeout(() => {
   out.init = snapshot();
@@ -99,9 +111,13 @@ setTimeout(() => {
   let i = 0;
   (function step() {
     if (i >= seq.length) {
-      out.errors = errors;
-      console.log(JSON.stringify(out));
-      process.exit(0);
+      hoverSnapshot(w).then((h) => {
+        out.hover = h;
+        out.errors = errors;
+        console.log(JSON.stringify(out));
+        process.exit(0);
+      });
+      return;
     }
     const g = seq[i++];
     sel.value = g;
@@ -137,7 +153,7 @@ def test_no_js_errors(page):
 
 def test_index_line_visible_after_switching_groups(page):
     """Trọng tâm hồi quy: đường chỉ số phải còn sau MỌI lần đổi nhóm."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     assert len(snaps) >= 5
     for name, s in snaps.items():
         assert s["indexPoints"] > 1000, f"{name}: mất dữ liệu chỉ số"
@@ -146,7 +162,7 @@ def test_index_line_visible_after_switching_groups(page):
 
 def test_two_tiers_never_collapse(page):
     """yaxis.domain / yaxis2.domain phải giữ nguyên tỉ lệ ~60/40 sau khi đổi nhóm."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     for name, s in snaps.items():
         y1, y2 = s["yDomain"], s["y2Domain"]
         assert y1[0] > 0.2, f"{name}: tầng giá bị reset domain {y1}"
@@ -156,20 +172,20 @@ def test_two_tiers_never_collapse(page):
 
 def test_index_title_follows_group(page):
     """Quay lại HOSE phải hiện lại VN-Index (không kẹt tên nhóm trước)."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     names = [n for s in snaps.values() for n in s["names"] if n and ("Điểm" in n or "Pts" in n)]
     assert any("VN-Index" in n for n in names), names
     assert any("VNSML" in n for n in names), names
 
 
 def test_x_axis_title_only_on_bottom_tier(page):
-    for name, s in ((k, v) for k, v in page.items() if isinstance(v, dict) and v):
+    for name, s in ((k, v) for k, v in page.items() if isinstance(v, dict) and "yDomain" in v):
         assert s["xTitle"] in ("", None), f"{name}: tầng trên không được có nhãn trục X"
 
 
 def test_no_trace_starts_before_data_window(page):
     """Hồi quy: trace có mốc 2020 (tín hiệu Mua/Bán cũ) làm Plotly kéo trục X về quá khứ."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     for name, s in snaps.items():
         assert s["earliestX"] >= s["dataStart"], (
             f"{name}: có dữ liệu sớm hơn điểm bắt đầu ({s['earliestX']} < {s['dataStart']}) "
@@ -179,7 +195,7 @@ def test_no_trace_starts_before_data_window(page):
 
 def test_x_range_stays_in_current_window(page):
     """Sau mỗi lần đổi nhóm, range trục X không được phình ra ngoài khoảng 2021+."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     for name, s in snaps.items():
         lo, hi = s["xRange"]
         assert lo >= s["dataStart"][:7] + "-01" or lo >= "2021-01-01", f"{name}: range trục X lùi về {lo}"
@@ -188,8 +204,23 @@ def test_x_range_stays_in_current_window(page):
 
 def test_first_point_rendered_at_plot_edge(page):
     """Điểm dữ liệu đầu tiên phải nằm ở mép trái vùng vẽ (không bị đẩy ra ngoài -> trống đầu)."""
-    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and "yDomain" in v}
     for name, s in snaps.items():
         assert s["firstPointPx"] is not None
         gap = s["firstPointPx"] - s["plotLeft"]
         assert -10 <= gap <= 25, f"{name}: điểm đầu lệch {gap:.1f}px so với mép trái vùng vẽ"
+
+
+def test_tooltip_ohlc_uses_three_colors(page):
+    """Tooltip phải tô 3 màu khác nhau cho O / H / L (yêu cầu UX)."""
+    hover = page.get("hover")
+    assert hover, "không lấy được tooltip"
+    styles = " ".join(sp["style"] for sp in hover["spans"])
+    for color in ("#2563eb", "#16a34a", "#dc2626"):
+        assert color in styles, f"thiếu màu {color} trong tooltip"
+
+
+def test_tooltip_does_not_leak_markup(page):
+    raw = page["hover"]["raw"]
+    assert "<span" not in raw and "&nbsp;" not in raw, "markup bị render thành chữ"
+    assert "O" in raw and "H" in raw and "L" in raw
