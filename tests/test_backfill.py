@@ -51,6 +51,31 @@ DAYS = [date(2026, 11, 20), date(2026, 11, 23), date(2026, 11, 24), date(2026, 1
 
 
 # ------------------------------------------------------------------ gap_report
+def test_gap_report_separates_market_holidays_from_real_gaps(tmp_path):
+    """Ngày mà NHIỀU mã cùng thiếu = ngày nghỉ/halt (vd 24/11/2026 - Ngày Văn hoá Việt Nam);
+    ngày chỉ một mã thiếu mới là lỗ hổng THẬT cần backfill."""
+    st = IndexStore(str(tmp_path / "h.csv"), str(tmp_path / "o.csv"))
+    rows = []
+    # VNINDEX (mốc chuẩn) có 24/11; VN30 & VNREAL cùng thiếu 24/11 -> ngày "dùng chung"
+    # VN30 thiếu thêm 25/11 mà 2 mã kia có -> lỗ hổng lẻ của riêng VN30
+    for d in (date(2026, 11, 20), date(2026, 11, 23), date(2026, 11, 24),
+              date(2026, 11, 25), date(2026, 11, 26)):
+        rows.append({"time": d, "code": "VNINDEX", "open": 1.0, "high": 1.0, "low": 1.0,
+                     "close": 1.0, "volume": 1.0, "source": "x"})
+    for code in ("VN30", "VNREAL"):
+        for d in (date(2026, 11, 20), date(2026, 11, 23), date(2026, 11, 25), date(2026, 11, 26)):
+            if code == "VN30" and d == date(2026, 11, 25):
+                continue
+            rows.append({"time": d, "code": code, "open": 1.0, "high": 1.0, "low": 1.0,
+                         "close": 1.0, "volume": 1.0, "source": "x"})
+    st.upsert_ohlcv(pd.DataFrame(rows))
+    rep = st.gap_report(["VNINDEX", "VN30", "VNREAL"])
+    assert rep["VN30"]["missing_shared"] == ["2026-11-24"]        # 2/3 mã thiếu -> ngày nghỉ
+    assert rep["VN30"]["missing_isolated"] == ["2026-11-25"]      # 1/3 mã thiếu -> lỗ hổng thật
+    assert rep["VNREAL"]["missing_isolated"] == []
+    assert rep["VNINDEX"]["missing_count"] == 0
+
+
 def test_gap_report_lists_missing_sessions_against_vnindex(tmp_path):
     st = IndexStore(str(tmp_path / "h.csv"), str(tmp_path / "o.csv"))
     rows = pd.DataFrame({
@@ -60,13 +85,15 @@ def test_gap_report_lists_missing_sessions_against_vnindex(tmp_path):
         "source": "yuanta_tradingview",
     })
     st.upsert_ohlcv(rows[rows["code"] == "VNINDEX"])
-    # VN30 thiếu đúng phiên 2026-11-24 (lỗi đồng bộ thật của repo)
+    # VN30 thiếu một phiên mà VNINDEX có (mô phỏng lỗ hổng đồng bộ)
     st.upsert_ohlcv(rows[(rows["code"] == "VN30") & (rows["time"] != date(2026, 11, 24))])
 
     rep = st.gap_report(["VNINDEX", "VN30"])
     assert rep["VNINDEX"]["missing_count"] == 0
     assert rep["VN30"]["missing_dates"] == ["2026-11-24"]
     assert rep["VN30"]["n_rows"] == 3
+    assert rep["VN30"]["missing_isolated"] == ["2026-11-24"]   # thiếu lẻ tẻ = lỗ hổng thật
+    assert rep["VN30"]["missing_shared"] == []
 
 
 # ------------------------------------------------------------------ repair_ohlcv

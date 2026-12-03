@@ -13,4 +13,5 @@
 - [x] Unit test offline bằng payload thật (`python -m pytest tests -q` → 76 passed).
 - [x] Tự động kiểm chứng giả định A1: probe `tv_stock_*` + `stock_check` trong `data/index_fetch_report.json` (workflow Fetch Index OHLCV).
 - [ ] Chạy workflow theo thứ tự: Fetch Index OHLCV → Backfill (dry-run → additive) → VN-Index and MA Ratio Analysis → Rebuild Pages.
-- [ ] Chạy backfill `--dry-run` rồi `--additive` để vá phiên 2026-11-24 (và mọi lỗ hổng khác).
+- [x] Xác nhận 24/11/2026 là ngày nghỉ (Ngày Văn hoá Việt Nam) → dữ liệu chỉ số KHÔNG thiếu phiên nào.
+- [ ] Chạy backfill `--dry-run` để xác nhận `missing_isolated` rỗng (không có lỗ hổng thật).

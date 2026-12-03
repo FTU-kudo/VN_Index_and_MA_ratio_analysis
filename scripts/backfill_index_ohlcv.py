@@ -1,9 +1,14 @@
 """
 Backfill / re-sync OHLCV các chỉ số vào `data/index_ohlcv.csv` (idempotent, không xoá dữ liệu).
 
-Vì sao cần: Yuanta đổi API (12/2026) làm luồng đồng bộ đứt -> một số phiên bị mất khỏi
-`data/index_ohlcv.csv` (vd thiếu 2026-11-24). Script này vá lại đúng những phiên còn thiếu từ
-nguồn mới (`ysradar…/v2/tradingview/history`), dựa trên chính lịch giao dịch của VNINDEX làm mốc.
+Vì sao cần: Yuanta đổi API (12/2026) làm luồng đồng bộ đứt -> một số phiên có thể bị mất khỏi
+`data/index_ohlcv.csv`. Script này vá lại đúng những phiên còn thiếu từ nguồn mới
+(`ysradar…/v2/tradingview/history`), dựa trên chính lịch giao dịch của VNINDEX làm mốc.
+
+Lưu ý về ngày nghỉ: ngày mà NHIỀU mã cùng thiếu là ngày sàn đóng cửa (lễ/halt) - ví dụ
+**24/11/2026 là Ngày Văn hoá Việt Nam**, HOSE/HNX nghỉ nên không phải dữ liệu bị mất.
+`gap_report()` tách các ngày đó vào `missing_shared` (chỉ để tham khảo) và chỉ coi
+`missing_isolated` là lỗ hổng thật.
 
 Ba chế độ:
   (mặc định)   upsert: bổ sung ngày thiếu + cập nhật giá ở các ngày đã có (nguồn mới thắng),
