@@ -376,6 +376,20 @@ window.BREADTH_DATA = {groups_json};
     el.textContent = txt;
   }
 
+  /* Cắt bỏ tín hiệu Mua/Bán nằm NGOÀI khoảng ngày của biểu đồ.
+     Nếu còn mốc cũ (vd 2020) trong trace, Plotly sẽ kéo `autorange` trục X về quá khứ
+     và phần đầu đồ thị trống sau khi đổi nhóm ngành. */
+  function clampSignals(pack, dates) {
+    if (!pack || !pack.x || !pack.x.length) return { x: [], y: [] };
+    var lo = dates[0], hi = dates[dates.length - 1];
+    var xs = [], ys = [];
+    for (var i = 0; i < pack.x.length; i++) {
+      var d = pack.x[i];
+      if (d >= lo && d <= hi) { xs.push(d + 'T00:00:00'); ys.push(pack.y[i]); }
+    }
+    return { x: xs, y: ys };
+  }
+
   /* ── Layout nền cho Plotly.react ───────────────────────────────────────────────
      Plotly.react() với một layout KHÔNG đầy đủ sẽ RESET mọi thuộc tính không được
      truyền vào: yaxis.domain / yaxis2.domain về [0,1] -> 2 tầng chồng lên nhau và
@@ -395,13 +409,30 @@ window.BREADTH_DATA = {groups_json};
       out.yaxis = Object.assign({}, out.yaxis, { domain: [0.418, 1.0] });
       out.yaxis2 = Object.assign({}, out.yaxis2, { domain: [0.0, 0.388] });
     }
+    /* Phải XOÁ CẢ range, autorange VÀ type của trục thời gian.
+       Plotly.react không tự tính lại range khi `type: "date"` + `autorange: true` đã nằm
+       trong layout: nó giữ nguyên range cũ (đo được: đổi nhóm làm range phình từ
+       2021-03-17 ra 2020-02-15, rộng thêm ~4 tháng mỗi lần) -> đầu đồ thị trống.
+       Xoá hết thì Plotly dựng lại trục từ dữ liệu mới. */
     AXIS_KEYS.forEach(function (k) {
-      if (out[k]) {
-        delete out[k].autorange;      /* để Plotly tự tính lại theo dữ liệu mới */
-        delete out[k].range;          /* nhưng giữ nguyên range của yaxis2 (0–100) */
-      }
+      if (!out[k]) return;
+      delete out[k].autorange;
+      delete out[k].type;
+      delete out[k].range;
+      delete out[k].calendar;
     });
-    if (out.yaxis2) out.yaxis2.range = [0, 100];
+    /* `type` cũng có thể nằm ở cấp layout (plotly 5 ghi layout.xaxis.type) */
+    AXIS_KEYS.forEach(function (k) {
+      if (out[k] && out[k].title) out[k].title = Object.assign({}, out[k].title);
+    });
+    if (out.yaxis2) {
+      out.yaxis2.range = [0, 100];
+      out.yaxis2.autorange = false;
+      out.yaxis2.type = 'linear';
+    }
+    /* Trục thời gian: bắt đầu lại từ dữ liệu (autorange thật) */
+    if (out.xaxis) out.xaxis.autorange = true;
+    if (out.xaxis2) out.xaxis2.autorange = true;
 
     /* Bỏ uirevision cũ của từng trục: uirevision cố định ở cấp layout là đủ,
        uirevision riêng của trục sẽ khoá luôn autorange -> trục không cập nhật theo nhóm mới. */
@@ -473,16 +504,16 @@ window.BREADTH_DATA = {groups_json};
         connectgaps: false
       });
     });
-    if (buyIdx.length && gData.buy) {
-      var bx = gData.buy.x.map(function (d) { return d + 'T00:00:00'; });
+    var buyPack = clampSignals(gData.buy, dates);
+    if (buyIdx.length) {
       buyIdx.forEach(function (i) {
-        traces[i] = Object.assign({}, traces[i], { x: bx, y: gData.buy.y });
+        traces[i] = Object.assign({}, traces[i], { x: buyPack.x, y: buyPack.y });
       });
     }
-    if (sellIdx.length && gData.sell) {
-      var sx = gData.sell.x.map(function (d) { return d + 'T00:00:00'; });
+    var sellPack = clampSignals(gData.sell, dates);
+    if (sellIdx.length) {
       sellIdx.forEach(function (i) {
-        traces[i] = Object.assign({}, traces[i], { x: sx, y: gData.sell.y });
+        traces[i] = Object.assign({}, traces[i], { x: sellPack.x, y: sellPack.y });
       });
     }
 

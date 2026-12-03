@@ -66,9 +66,24 @@ function snapshot() {
   const lines = [...gd.querySelectorAll('g.scatterlayer > g.trace')]
     .map((g) => { const p = g.querySelector('path.js-line'); return p && p.getAttribute('d') ? p.getAttribute('d').length : 0; });
   const idx = (gd.data || []).find((t) => /Pts|Điểm/.test(t.name || ''));
+  // Ngày sớm nhất của MỌI trace -> nếu có mốc cũ hơn điểm đầu dữ liệu thì autorange trục X
+  // sẽ bị kéo ngược và phần đầu đồ thị trống.
+  let earliest = null;
+  (gd.data || []).forEach((t) => (t.x || []).forEach((v) => {
+    const d = String(v).slice(0, 10);
+    if (d && (!earliest || d < earliest)) earliest = d;
+  }));
+  const plotLeft = fl.xaxis._offset;
+  const firstPx = fl.xaxis.d2p ? (() => {
+    try { return fl.xaxis.d2p(new Date(idx.x[0])); } catch (e) { return null; }
+  })() : null;
   return {
     yDomain: fl.yaxis.domain, y2Domain: fl.yaxis2.domain,
     y2Range: fl.yaxis2.range,
+    xRange: fl.xaxis.range.map((v) => String(v).slice(0, 10)),
+    earliestX: earliest,
+    dataStart: idx ? String(idx.x[0]).slice(0, 10) : null,
+    firstPointPx: firstPx, plotLeft: plotLeft,
     indexPoints: idx ? idx.y.filter((v) => v !== null && v !== undefined).length : -1,
     indexLineLen: lines[0] || 0,
     names: (gd.data || []).map((t) => t.name),
@@ -150,3 +165,31 @@ def test_index_title_follows_group(page):
 def test_x_axis_title_only_on_bottom_tier(page):
     for name, s in ((k, v) for k, v in page.items() if isinstance(v, dict) and v):
         assert s["xTitle"] in ("", None), f"{name}: tầng trên không được có nhãn trục X"
+
+
+def test_no_trace_starts_before_data_window(page):
+    """Hồi quy: trace có mốc 2020 (tín hiệu Mua/Bán cũ) làm Plotly kéo trục X về quá khứ."""
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    for name, s in snaps.items():
+        assert s["earliestX"] >= s["dataStart"], (
+            f"{name}: có dữ liệu sớm hơn điểm bắt đầu ({s['earliestX']} < {s['dataStart']}) "
+            "-> trục X sẽ bị kéo ngược, đầu đồ thị trống"
+        )
+
+
+def test_x_range_stays_in_current_window(page):
+    """Sau mỗi lần đổi nhóm, range trục X không được phình ra ngoài khoảng 2021+."""
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    for name, s in snaps.items():
+        lo, hi = s["xRange"]
+        assert lo >= s["dataStart"][:7] + "-01" or lo >= "2021-01-01", f"{name}: range trục X lùi về {lo}"
+        assert hi <= "2028-01-01", f"{name}: range trục X vượt quá xa ({hi})"
+
+
+def test_first_point_rendered_at_plot_edge(page):
+    """Điểm dữ liệu đầu tiên phải nằm ở mép trái vùng vẽ (không bị đẩy ra ngoài -> trống đầu)."""
+    snaps = {k: v for k, v in page.items() if isinstance(v, dict) and v}
+    for name, s in snaps.items():
+        assert s["firstPointPx"] is not None
+        gap = s["firstPointPx"] - s["plotLeft"]
+        assert -10 <= gap <= 25, f"{name}: điểm đầu lệch {gap:.1f}px so với mép trái vùng vẽ"
