@@ -220,6 +220,16 @@ def test_tooltip_ohlc_uses_three_colors(page):
         assert color in styles, f"thiếu màu {color} trong tooltip"
 
 
+def test_tooltip_shows_index_and_ma_ratio_together(page):
+    """Yêu cầu UX: một tooltip hiện ĐỒNG THỜI điểm chỉ số và cả 4 tỷ lệ % vượt MA."""
+    raw = page["hover"]["raw"]
+    assert ">" + " MA10" in raw and ">" + " MA50" in raw and ">" + " MA200" in raw
+    assert "/" in raw or "," in raw            # có số điểm chỉ số
+    for color in ("#17becf", "#d62728", "#2ca02c", "#ff7f0e"):
+        styles = " ".join(sp["style"] for sp in page["hover"]["spans"])
+        assert color in styles, f"thiếu màu {color} cho đường MA trong tooltip"
+
+
 def test_tooltip_does_not_leak_markup(page):
     raw = page["hover"]["raw"]
     assert "<span" not in raw and "&nbsp;" not in raw, "markup bị render thành chữ"

@@ -2,6 +2,41 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.4] - 01/12/2026 — Một tooltip hiện cả chỉ số và MA Ratio
+
+### ✨ Thay đổi
+Trước đây muốn so chỉ số với tỷ lệ cổ phiếu vượt MA của **cùng một phiên**, phải rê chuột hai lần
+(tầng trên một tooltip, tầng dưới một tooltip). Nay **một lần rê chuột là đủ**: bảng hover của
+đường chỉ số được nhúng thêm 4 dòng tỷ lệ MA.
+
+```
+VN-Index 1.276,60
+O 1.259,02 · H 1.278,39 · L 1.259,02
+Vol 944.444.595
+● > MA10  38.9%
+● > MA20  37.2%
+● > MA50  56.9%
+● > MA200 63.9%
+```
+
+- Cấu trúc 2 tầng subplot **giữ nguyên**; tooltip riêng của tầng MA vẫn hoạt động như cũ.
+- Cách làm: mở rộng `customdata` của trace chỉ số từ 4 lên **8 cột** —
+  `[O, H, L, Vol, pct_MA10, pct_MA20, pct_MA50, pct_MA200]` — rồi nối thêm 4 dòng vào
+  `hovertemplate`. Không dùng `layout.hoversubplots` (không gộp được 2 tầng trong thực tế).
+- Màu chấm `●` khớp màu đường ở tầng dưới: MA10 `#17becf`, MA20 `#d62728`, MA50 `#2ca02c`,
+  MA200 `#ff7f0e` (khai báo một chỗ: `analysis.MA_LINE_COLORS`, đối chiếu với `MA_HOVER` bên JS).
+- Đổi nhóm ngành / index: `build_pages.py` dựng lại `customdata` 8 cột tại runtime nên tooltip
+  gộp vẫn đúng sau khi đổi nhóm.
+- Thêm dòng gợi ý nhỏ cạnh "Accessed at": *"Rê chuột để xem chỉ số + MA Ratio"* (đổi VI/EN theo
+  ngôn ngữ đang chọn) để người dùng biết tính năng này tồn tại.
+
+### 🧪 Test
+- `tests/test_breadth_pipeline.py` +5: `customdata` đủ 8 cột, template có đủ 4 nhãn `> MA*`,
+  `hover_ma_row()` sinh đúng 4 dòng và đúng màu, template JS runtime khớp màu Python, có banner gợi ý.
+- `tests/test_pages_e2e.py` +1: hover thật → một tooltip chứa **đồng thời** điểm chỉ số và cả 4 tỷ lệ MA.
+- Tổng: **156 passed**. Kiểm chứng thêm bằng jsdom trên `docs/index.html`: tooltip gộp đúng ở cả
+  HOSE và VN30 (sau khi đổi nhóm), đủ 3 màu O/H/L + 4 màu MA.
+
 ## [1.4.3] - 04/12/2026 — Tooltip: tô 3 màu cho O / H / L
 
 ### 🎨 Thay đổi

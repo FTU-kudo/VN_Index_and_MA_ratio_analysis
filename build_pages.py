@@ -165,6 +165,10 @@ TOP_BAR = """\
     <button id="vn-theme-toggle" class="vn-btn" type="button">&#127769; Dark</button>
     <button id="vn-lang-toggle" class="vn-btn" type="button">&#127760; VI</button>
     <div id="vn-index-info" class="vn-info"></div>
+    <div class="vn-muted vn-hint" id="vn-hover-hint"
+         title="R&#234; chu&#7897;t l&#234;n bi&#7875;u &#273;&#7891;: m&#7897;t tooltip hi&#7879;n c&#7843; &#273;i&#7875;m ch&#7881; s&#7889; v&#224; t&#7927; l&#7879; % v&#432;&#7907;t t&#7915;ng MA">
+      &#128161;&nbsp;<span id="vn-hint-text">R&#234; chu&#7897;t &#273;&#7875; xem ch&#7881; s&#7889; + MA Ratio</span>
+    </div>
     <div class="vn-muted">
       &#128336;&nbsp;Accessed at:&nbsp;<strong><span id="vn-access-time">&#8211;</span></strong>
     </div>
@@ -243,7 +247,8 @@ window.BREADTH_DATA = {groups_json};
       xAxis: 'Thời gian',
       yLeft: 'VN-Index (Điểm)',
       yRight: 'Tỷ lệ cổ phiếu > MA (%)',
-      langBtn: '🌐 VI'
+      langBtn: '🌐 VI',
+      hoverHint: 'Rê chuột để xem chỉ số + MA Ratio'
     },
     en: {
       lblGroup: 'Sector / Index:',
@@ -252,7 +257,8 @@ window.BREADTH_DATA = {groups_json};
       xAxis: 'Timeline',
       yLeft: 'VN-Index (Index Points)',
       yRight: 'Stocks above MA (%)',
-      langBtn: '🌐 EN'
+      langBtn: '🌐 EN',
+      hoverHint: 'Hover to see index + MA ratio'
     }
   };
 
@@ -489,16 +495,36 @@ window.BREADTH_DATA = {groups_json};
     });
 
     var idxOHLCV = gData.index_ohlcv;
-    var cd = idxOHLCV ? dates.map(function (_, i) {
-      return [idxOHLCV.o[i], idxOHLCV.h[i], idxOHLCV.l[i], idxOHLCV.v[i]];
-    }) : null;
+    /* customdata: [O, H, L, Vol, % > MA10, % > MA20, % > MA50, % > MA200]
+       -> tooltip đường chỉ số hiện ĐỒNG THỜI điểm số + O/H/L + toàn bộ MA Ratio. */
+    var MA_CD_KEYS = ['pct_MA10', 'pct_MA20', 'pct_MA50', 'pct_MA200'];
+    var cd = dates.map(function (_, i) {
+      var row = idxOHLCV
+        ? [idxOHLCV.o[i], idxOHLCV.h[i], idxOHLCV.l[i], idxOHLCV.v[i]]
+        : [null, null, null, null];
+      MA_CD_KEYS.forEach(function (k) {
+        var arr = gData[k];
+        row.push(arr && arr[i] !== undefined ? arr[i] : null);
+      });
+      return row;
+    });
     /* O / H / L tô 3 màu khác nhau cho dễ đọc (Plotly cho phép <span style="color:...">). */
     var OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' };
     var ohlcRow = '<span style="color:' + OHLC_COLORS.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
                   ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
                   ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
+    /* Dòng MA Ratio trong CÙNG tooltip (customdata[4..7]) — khớp màu với các đường ở tầng dưới. */
+    var MA_HOVER = [
+      { key: 'pct_MA10', name: '> MA10', color: '#17becf' },
+      { key: 'pct_MA20', name: '> MA20', color: '#d62728' },
+      { key: 'pct_MA50', name: '> MA50', color: '#2ca02c' },
+      { key: 'pct_MA200', name: '> MA200', color: '#ff7f0e' }
+    ];
+    var maRow = MA_HOVER.map(function (m, k) {
+      return '<span style="color:' + m.color + '">●</span> <b>' + m.name + '</b> %{customdata[' + (4 + k) + ']:.1f}%';
+    }).join('<br>');
     var idxTpl = '<b>' + label + '</b> %{y:,.2f}<br>' + ohlcRow +
-                 '<br>Vol %{customdata[3]:,.0f}<extra></extra>';
+                 '<br>Vol %{customdata[3]:,.0f}<br>' + maRow + '<extra></extra>';
 
     idxIdx.forEach(function (i) {
       traces[i] = Object.assign({}, traces[i], {
@@ -634,6 +660,8 @@ window.BREADTH_DATA = {groups_json};
       'xaxis.automargin': true,
       'yaxis.automargin': true,
       'yaxis2.automargin': true,
+      /* Tooltip gộp cả 2 tầng: rê ở tầng giá hay tầng breadth đều thấy cùng một bảng. */
+      'hovermode': 'x unified',
       'xaxis.tickfont.size': 12,
       'yaxis.tickfont.size': 12,
       'yaxis2.tickfont.size': 12,
@@ -654,6 +682,8 @@ window.BREADTH_DATA = {groups_json};
     if (lm) lm.textContent = t.lblMa;
     if (lb) lb.textContent = t.langBtn;
     if (tb) tb.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    var hint = document.getElementById('vn-hint-text');
+    if (hint && t.hoverHint) hint.textContent = t.hoverHint;
     document.body.classList.toggle('dark-mode', isDark);
     populateGroups();
     if (gdiv) applyLayout(gdiv);

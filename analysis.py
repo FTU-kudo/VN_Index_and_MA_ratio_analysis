@@ -11,6 +11,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from zoneinfo import ZoneInfo
 
+import numpy as np
 import pandas as pd
 import plotly.graph_objects as plotly_go
 from plotly.subplots import make_subplots
@@ -310,6 +311,14 @@ def process_data(full_df: pd.DataFrame) -> pd.DataFrame:
     return daily_stats
 
 
+#: Màu các đường tỷ lệ % cổ phiếu vượt MA (dùng cả cho đường vẽ và chấm màu trong tooltip).
+MA_LINE_COLORS = {
+    "pct_MA10": "#17becf",     # cyan (đậm hơn "cyan" cho dễ đọc trên nền trắng)
+    "pct_MA20": "#d62728",     # đỏ
+    "pct_MA50": "#2ca02c",     # xanh lá
+    "pct_MA200": "#ff7f0e",    # cam
+}
+
 # 3 màu cho O / H / L trong tooltip (style="color:..." được Plotly cho phép trong text).
 # O/H/L là 3 mức giá rất dễ nhầm với nhau -> tô màu để đọc nhanh.
 HOVER_O_COLOR = "#2563eb"      # xanh dương
@@ -319,6 +328,23 @@ HOVER_L_COLOR = "#dc2626"      # đỏ
 #: Bảng màu O/H/L — dùng cho test và để ghi tài liệu (tooltip luôn đi kèm nhãn O/H/L
 #: nên người xem không cần bảng chú giải riêng).
 HOVER_OHLC_COLORS = {"O": HOVER_O_COLOR, "H": HOVER_H_COLOR, "L": HOVER_L_COLOR}
+
+
+def hover_ma_row(ma_keys, colors, names=None) -> str:
+    """Dòng tỷ lệ % cổ phiếu > từng MA, lấy từ customdata[4..] — hiện CÙNG tooltip với giá.
+
+    Nhờ vậy rê chuột vào đường chỉ số là thấy đồng thời điểm số, O/H/L và toàn bộ MA Ratio
+    của đúng ngày đó, không phải nhìn hai tooltip ở hai tầng khác nhau.
+    """
+    names = names or [k.replace("pct_", "") for k in ma_keys]
+    parts = []
+    for i, (key, name) in enumerate(zip(ma_keys, names)):
+        color = colors.get(key, "#888888")
+        parts.append(
+            f'<span style="color:{color}">●</span> <b>&gt; {name}</b> '
+            f'%{{customdata[{4 + i}]:.1f}}%'
+        )
+    return "<br>".join(parts)
 
 
 def hover_ohlc_row() -> str:
@@ -519,13 +545,29 @@ def plot_market_breadth(
     )
 
     # ── Tầng 1: đường chỉ số ───────────────────────────────────────────────────────
+    colors = dict(MA_LINE_COLORS)
+
+    # customdata: [O, H, L, Vol, % > MA10, % > MA20, % > MA50, % > MA200]
+    # -> tooltip của đường chỉ số hiện ĐỒNG THỜI điểm số, O/H/L và toàn bộ MA Ratio.
+    cd_cols = ["idx_open", "idx_high", "idx_low", "idx_volume"] if all(
+        c in df.columns for c in ("idx_open", "idx_high", "idx_low", "idx_volume")) else []
+    hover_ma = [m for m in ("pct_MA10", "pct_MA20", "pct_MA50", "pct_MA200") if m in df.columns]
+    cd_parts = ([df[cd_cols].to_numpy()] if cd_cols else
+                [pd.DataFrame({c: [None] * len(df) for c in ("O", "H", "L", "V")}).to_numpy()])
+    cd_parts += [df[[m]].to_numpy() for m in hover_ma]
+    customdata = np.hstack(cd_parts)
+
+    index_hover = INDEX_HOVER.format(label="VN-Index") + (
+        ("<br>" + hover_ma_row(hover_ma, colors)) if hover_ma else ""
+    )
+
     fig.add_trace(
         plotly_go.Scatter(
             x=df["time"],
             y=df["VNINDEX"],
             name="VN-Index (Pts, left axis)",
-            customdata=df[["idx_open", "idx_high", "idx_low", "idx_volume"]].to_numpy() if all(c in df.columns for c in ("idx_open", "idx_high", "idx_low", "idx_volume")) else None,
-            hovertemplate=INDEX_HOVER.format(label="VN-Index"),
+            customdata=customdata,
+            hovertemplate=index_hover,
             mode="lines" if df["VNINDEX"].notna().sum() > 30 else "lines+markers",
             line=dict(color="purple", width=2.5),
             # Plotly chỉ cắt khoảng trống (thay vì nối tắt) khi connectgaps=False.
@@ -567,13 +609,6 @@ def plot_market_breadth(
     )
 
     # ── Tầng 2: tỷ lệ % cổ phiếu vượt MA ──────────────────────────────────────────
-    colors = {
-        "pct_MA10": "cyan",
-        "pct_MA20": "red",
-        "pct_MA50": "forestgreen",
-        "pct_MA200": "orange",
-    }
-
     for ma in ma_lines:
         fig.add_trace(
             plotly_go.Scatter(
@@ -583,7 +618,9 @@ def plot_market_breadth(
                 name=f"> {ma.replace('pct_', '')} (%)",
                 line=dict(color=colors[ma], width=1.6),
                 connectgaps=False,      # ngày chưa có dữ liệu -> cắt, không vẽ 0%
-                hovertemplate=f"<b>> {ma.replace('pct_', '')}</b> %{{y:.1f}}%<extra></extra>",
+                # `<extra></extra>` = không hiện tên trace ở cột phải, để tooltip unified
+                # gộp được cả tầng giá và tầng breadth trong CÙNG một bảng.
+                hovertemplate=f"<span style=\"color:{colors[ma]}\">●</span> %{{y:.1f}}%<extra></extra>",
             ),
             row=2,
             col=1,
@@ -635,6 +672,9 @@ def plot_market_breadth(
             bordercolor="rgba(0,0,0,0.08)",
             borderwidth=1,
         ),
+        # "x unified": một bảng tooltip cho cả ngày. Tỷ lệ > MA được nhúng ngay vào
+        # customdata của trace chỉ số (xem MA_HOVER_KEYS) nên rê vào đường giá là thấy
+        # ĐỒNG THỜI chỉ số + O/H/L + % cổ phiếu vượt từng MA.
         hovermode="x unified",
         template="plotly_white",
         margin=dict(l=8, r=8, t=96, b=64),
