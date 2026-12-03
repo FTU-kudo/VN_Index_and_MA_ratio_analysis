@@ -2,6 +2,51 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.2] - 04/12/2026 — SỬA GẤP: đổi nhóm ngành làm TRỐNG phần đầu đồ thị
+
+### 🐞 Triệu chứng
+Mở trang xem VN-Index bình thường. Chuyển sang VN30 (hoặc nhóm khác) thì **phần đầu đồ thị
+(2021 → đầu 2022) trống trơn**, chỉ còn sót vài điểm tín hiệu lẻ. Quay lại VN-Index cũng bị y vậy.
+
+### 🔎 Nguyên nhân
+`_breadth_signals()` tính tín hiệu Mua/Bán trên **toàn bộ lịch sử** (MA200 cần 200 phiên), nên
+sinh ra các mốc **trước** ngày bắt đầu vẽ, ví dụ `2020-07-22`, `2020-09-07`, trong khi dữ liệu
+biểu đồ bắt đầu `2021-06-25`.
+
+Khi đổi nhóm, `Plotly.react()` tính lại `autorange` trục X từ **tất cả** trace. Hai trace tín hiệu
+kéo trục X về 2020, và đo được mỗi lần đổi nhóm làm range phình thêm ~4 tháng:
+
+| | range trục X |
+|---|---|
+| Lần đầu (HOSE) | `2021-03-17 … 2027-04-10` |
+| Sau khi chọn VN30 | `2020-02-15 … 2027-05-09` ❌ |
+| Quay lại HOSE | `2020-02-16 … 2027-05-05` ❌ |
+
+Trục Y không bị vì `range` của nó do `autorange` dữ liệu thật quyết định. Vì vậy **phần đầu đồ
+thị trống** đúng như ảnh chụp — dữ liệu không mất, chỉ là khung nhìn bị kéo về 2020.
+
+### ✅ Sửa (3 lớp)
+1. **Nguồn dữ liệu** — `_breadth_signals(..., start_date=plot_start)`: cắt mọi tín hiệu trước
+   `plot_start_date`. Đã cắt **530 điểm** tín hiệu ngoài khoảng trong `output/breadth_groups.json`
+   (còn 3818 điểm, tất cả nằm trong 2021-06-25 → 2026-12-03).
+2. **Runtime** — `clampSignals(pack, dates)` trong `build_pages.py`: lọc lại tín hiệu theo khoảng
+   ngày hiện tại trước khi đưa vào `Plotly.react()` (phòng dữ liệu cũ còn sót).
+3. **Layout** — `cloneLayout()` xoá `range`/`autorange`/`type`/`calendar` của trục thời gian để
+   Plotly dựng lại trục từ dữ liệu mới; `yaxis2` vẫn ghim `[0, 100]`.
+
+### 🎨 Sửa thêm (thấy trong ảnh chụp)
+Nhãn `20% / 50% / 80%` của đường tham chiếu bị Plotly đặt lấn ra ngoài khung, đè lên nhãn trục Y
+bên phải và hiển thị thành `-8 / -5 / -2`. Nay dùng `add_annotation(xref="x2 domain", ...)` nên
+nhãn nằm gọn mép phải vùng vẽ của tầng breadth.
+
+### 🧪 Test
+- `tests/test_pages_e2e.py` +3 test (E2E bằng jsdom + Plotly thật):
+  `earliestX >= dataStart` (không trace nào sớm hơn cửa sổ dữ liệu), range trục X không lùi về
+  trước 2021, và **điểm đầu tiên phải vẽ ở mép trái vùng vẽ** (lệch −10…+25px).
+  Đã kiểm chứng ngược: tái tạo bug ⇒ 3 test **FAIL** (`assert 89.53 <= 25`).
+- `tests/test_breadth_pipeline.py` +4 test (clamp tín hiệu, JS clamp, audit JSON, annotation).
+- Tổng: **144 passed**.
+
 ## [1.4.1] - 04/12/2026 — SỬA GẤP: đổi nhóm ngành làm biến mất đường chỉ số
 
 ### 🐞 Triệu chứng
@@ -39,7 +84,7 @@ và `[0, 0.388]`). Bug nằm ở `react()` chứ không phải ở dữ liệu.
   Test này đã được kiểm chứng là **fail** khi tái tạo lại bug ⇒ chặn được hồi quy.
 - 4 test tĩnh nữa trong `tests/test_build_pages.py` (phải dùng `cloneLayout`, giữ domain, gán lại
   title qua `Object.assign`).
-- Tổng: **137 passed**.
+- Tổng: **144 passed** (xem 1.4.2).
 
 ## [1.4.0] - 03/12/2026 — Biểu đồ 2 tầng, hết giật khi đổi nhóm ngành, breadth chính xác hơn
 

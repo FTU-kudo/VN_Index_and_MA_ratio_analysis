@@ -280,3 +280,59 @@ def test_rebuild_script_computes_crosses():
     stats = rebuild.build_stats(dates, group, [0.0] * 4)
     assert bool(stats["breadth_buy_cross"].iloc[2]) is True     # MA20 vượt lên trên MA50
     assert bool(stats["breadth_sell_cross"].iloc[3]) is True    # MA20 rơi xuống dưới MA50
+
+
+# ── 5. Hồi quy 12/2026: đổi nhóm ngành làm TRỐNG phần đầu đồ thị ───────────────
+# Nguyên nhân: tín hiệu Mua/Bán được tính trên toàn lịch sử nên có mốc từ 2020, trong khi
+# biểu đồ chỉ vẽ từ plot_start (2021-06-25). Khi đổi nhóm, Plotly autorange trục X bị các
+# mốc 2020 kéo ngược -> range phình từ 2021-03-17 ra 2020-02-15 và phần đầu đồ thị trống.
+
+def test_breadth_signals_clamped_to_plot_start():
+    stats = pd.DataFrame({
+        "time": pd.to_datetime(["2020-07-22", "2021-06-25", "2021-08-02"]).date,
+        "breadth_buy_cross": [True, True, False],
+        "breadth_sell_cross": [False, False, True],
+    })
+    idx = pd.Series({pd.Timestamp("2020-07-22").date(): 900.0,
+                     pd.Timestamp("2021-06-25").date(): 1400.0,
+                     pd.Timestamp("2021-08-02").date(): 1500.0})
+    buy, sell = analysis._breadth_signals(
+        stats, idx, pd.Series(dtype=float), False, start_date=pd.Timestamp("2021-06-25").date())
+    assert "2020-07-22" not in buy["x"], "tín hiệu trước plot_start phải bị cắt"
+    assert buy["x"] == ["2021-06-25"]
+    assert sell["x"] == ["2021-08-02"]
+
+
+def test_js_clamps_signal_dates():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "function clampSignals(pack, dates)" in js
+    assert "if (d >= lo && d <= hi)" in js
+    assert "var buyPack = clampSignals(gData.buy, dates);" in js
+    assert "var sellPack = clampSignals(gData.sell, dates);" in js
+
+
+def test_all_group_signals_inside_chart_window():
+    """Dữ liệu đã build: không tín hiệu nào nằm ngoài khoảng ngày của biểu đồ."""
+    import json
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "output", "breadth_groups.json")
+    if not os.path.exists(path):
+        pytest.skip("chưa có breadth_groups.json")
+    with open(path, encoding="utf-8") as fh:
+        d = json.load(fh)
+    lo, hi = d["dates"][0], d["dates"][-1]
+    bad = [(g, k, t) for g in d["groups"] for k in ("buy", "sell")
+           for t in (d["groups"][g][k].get("x") or []) if not (lo <= t <= hi)]
+    assert not bad, f"tín hiệu ngoài khoảng {lo}..{hi}: {bad[:5]}"
+
+
+def test_reference_lines_annotated_inside_plot():
+    """Nhãn 20/50/80% phải neo theo `x2 domain` (không lấn ra ngoài đè nhãn trục phải)."""
+    fig = _figure()
+    texts = [a.text for a in fig.layout.annotations]
+    for level in ("20%", "50%", "80%"):
+        assert level in texts
+    for a in fig.layout.annotations:
+        if a.text in ("20%", "50%", "80%"):
+            assert a.xref == "x2 domain"
+            assert a.xanchor == "left"

@@ -316,9 +316,21 @@ INDEX_HOVER = (
 )
 
 
-def _breadth_signals(stats: pd.DataFrame, index_by_time: pd.Series, foreign_by_time: pd.Series, has_foreign: bool):
-    """Điểm Mua/Bán: MA20 cắt MA50 (breadth) + bộ lọc dòng tiền ngoại toàn thị trường (nếu có). Đặt tại điểm số của chỉ số."""
+def _breadth_signals(stats: pd.DataFrame, index_by_time: pd.Series, foreign_by_time: pd.Series, has_foreign: bool,
+                     start_date=None):
+    """Điểm Mua/Bán: MA20 cắt MA50 (breadth) + bộ lọc dòng tiền ngoại toàn thị trường (nếu có). Đặt tại điểm số của chỉ số.
+
+    `start_date` (tuỳ chọn): cắt bỏ các tín hiệu TRƯỚC ngày bắt đầu vẽ.
+
+    Vì sao quan trọng: tín hiệu Mua/Bán được tính trên toàn bộ lịch sử (MA200 cần 200 phiên),
+    nên có thể có mốc từ 2020 trong khi biểu đồ chỉ vẽ từ 2021-06-25. Khi đổi nhóm ngành,
+    Plotly tính lại `autorange` cho trục X và bị các mốc 2020 đó kéo ngược về quá khứ
+    (đo được range 2021-03-17 -> 2020-02-15) => **phần đầu đồ thị trống**.
+    """
     df = stats[["time", "breadth_buy_cross", "breadth_sell_cross"]].copy()
+    if start_date is not None:
+        # so sánh bằng pd.Timestamp để không lỗi datetime64 vs date
+        df = df[df["time"].apply(lambda t: pd.Timestamp(t)) >= pd.Timestamp(start_date)]
     df["idx"] = df["time"].map(index_by_time)
     df["fn"] = df["time"].map(foreign_by_time).fillna(0.0)
     df = df.dropna(subset=["idx"])
@@ -389,7 +401,7 @@ def export_all_groups_json(
         pts, ser = _points(code)
         buy, sell = _breadth_signals(
             stats, ser.set_index("time")["close"] if not ser.empty else pd.Series(dtype=float),
-            fmap, has_foreign,
+            fmap, has_foreign, start_date=plot_start,
         )
         r2 = lambda col: [round(float(v), 2) if pd.notna(v) else None for v in merged[col]]
         r0 = lambda col: [int(v) if pd.notna(v) else None for v in merged[col]]
@@ -554,15 +566,21 @@ def plot_market_breadth(
             col=1,
         )
 
-    # Đường tham chiếu quá bán / trung tính / quá mua
+    # Đường tham chiếu quá bán / trung tính / quá mua.
+    # KHÔNG dùng `annotation_position="right"`: với subplot plotly đặt nhãn lấn ra ngoài
+    # khung, đè lên nhãn trục Y bên phải (trước đây hiện thành "-8 / -5 / -2" rất khó hiểu).
     for level in (20, 50, 80):
         fig.add_hline(
             y=level,
             line=dict(color="rgba(120,120,120,0.45)", width=1, dash="dash"),
             row=2, col=1,
-            annotation_text=f"{level}%",
-            annotation_position="right",
-            annotation_font=dict(size=10, color="rgba(120,120,120,0.95)"),
+        )
+        fig.add_annotation(
+            x=1.0, y=level, xref="x2 domain", yref="y2",
+            text=f"{level}%", showarrow=False,
+            xanchor="left", yanchor="middle", xshift=4,
+            font=dict(size=10, color="rgba(120,120,120,0.95)"),
+            bgcolor="rgba(255,255,255,0.0)",
         )
 
     if has_foreign:
