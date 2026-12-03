@@ -521,6 +521,53 @@ def test_timebar_i18n_labels_present():
         assert js.count(key + ":") == 2, f"{key} phải có ở cả vi và en"
 
 
+def test_design_tokens_cover_light_and_dark():
+    """Design tokens --bg-main/--bg-card/--bg-input/--border-color/--text-primary/--text-muted
+    phải có ở cả 2 theme, dark theo slate (#0f172a / #1e293b / #334155)."""
+    css = build_pages.STYLE_BLOCK
+    for token in ("--bg-main:", "--bg-card:", "--bg-input:", "--border-color:",
+                  "--text-primary:", "--text-muted:"):
+        assert css.count(token) == 2, f"{token} phải có ở cả light và dark"
+    dark = css.split("body.dark-mode", 1)[1]
+    assert "--bg-main: #0f172a" in dark
+    assert "--bg-card: #1e293b" in dark
+    assert "--bg-input: #1e293b" in dark
+    assert "--border-color: #334155" in dark
+    assert "--text-primary: #f8fafc" in dark
+    assert "--text-muted: #cbd5e1" in dark
+    assert "--text-footer: #94a3b8" in dark
+    # controls dùng token mới + bo góc 6px
+    assert "background: var(--bg-input)" in css
+    assert "background: var(--bg-main)" in css
+    assert "background: var(--bg-card)" in css
+    assert ".vn-pills" in css and "border-radius: 6px" in css
+    assert ".vn-date-field" in css
+
+
+def test_plotly_dark_mode_relayout_keys():
+    """applyLayout phải relayout nền/legend/lưới/chữ + màu đường chỉ số theo theme."""
+    js = build_pages.BOTTOM_SNIPPET
+    for key in ("'paper_bgcolor': th.bg", "'plot_bgcolor': th.bg",
+                "'legend.bgcolor': th.legendBg", "'legend.font.color': th.legendText",
+                "'legend.bordercolor': th.legendBorder",
+                "'xaxis.gridcolor': th.grid", "'xaxis2.gridcolor': th.grid",
+                "'yaxis2.gridcolor': th.grid",
+                "'xaxis.tickfont.color': th.axis", "'yaxis.tickfont.color': th.axis",
+                "'yaxis2.tickfont.color': th.axis",
+                "'title.font.color': th.title",
+                "'hoverlabel.bgcolor': th.card"):
+        assert key in js, f"thiếu relayout {key}"
+    # dark palette: nền slate, legend tối, lưới mờ, chỉ số tím sáng, trạng thái sáng
+    for color in ("#0f172a", "#1e293b", "#334155", "#e2e8f0", "#cbd5e1", "#f8fafc",
+                  "rgba(148, 163, 184, 0.12)", "#c084fc", "#4ade80", "#f87171", "#94a3b8"):
+        assert color in js, f"thiếu màu dark {color}"
+    assert "'line.color': idxColors" in js or '"line.color"' in js or "'line.color'" in js
+    assert "theme().indexLine" in js
+    # đổi theme phải vẽ lại tooltip + trạng thái
+    assert "refreshIndexHover(gdiv);" in js
+    assert "renderIndexInfo(currentGroup);" in js
+
+
 def test_js_date_padding_does_not_truncate():
     """Hồi quy: ('0'+15).slice(0,2) === '01' -> ngày 15 thành 01 (bug của cả 'Accessed at').
 

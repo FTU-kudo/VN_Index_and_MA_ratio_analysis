@@ -39,11 +39,15 @@ PAGE_TITLE = (
 STYLE_BLOCK = """\
 <style>
   :root {
+    --bg-main: #ffffff;
+    --bg-card: #f7f7f7;
+    --bg-input: #ffffff;
     --bg-page: #ffffff;
     --bg-bar: #f7f7f7;
     --bg-footer: #fafafa;
     --border-color: #dddddd;
     --text-main: #222222;
+    --text-primary: #222222;
     --text-muted: #555555;
     --text-footer: #888888;
     --control-bg: #ffffff;
@@ -54,16 +58,20 @@ STYLE_BLOCK = """\
     --accent-hover: #1d4ed8;
   }
   body.dark-mode {
-    --bg-page: #111827;
-    --bg-bar: #1f2937;
-    --bg-footer: #1f2937;
-    --border-color: #374151;
-    --text-main: #f3f4f6;
-    --text-muted: #d1d5db;
-    --text-footer: #9ca3af;
-    --control-bg: #374151;
-    --control-border: #4b5563;
-    --seg-bg: #111827;
+    --bg-main: #0f172a;
+    --bg-card: #1e293b;
+    --bg-input: #1e293b;
+    --bg-page: #0f172a;
+    --bg-bar: #1e293b;
+    --bg-footer: #1e293b;
+    --border-color: #334155;
+    --text-main: #f8fafc;
+    --text-primary: #f8fafc;
+    --text-muted: #cbd5e1;
+    --text-footer: #94a3b8;
+    --control-bg: #1e293b;
+    --control-border: #334155;
+    --seg-bg: #0f172a;
     --seg-hover: #273244;
     --accent: #3b82f6;
     --accent-hover: #60a5fa;
@@ -73,7 +81,7 @@ STYLE_BLOCK = """\
   html, body {
     margin: 0; padding: 0; width: 100%; max-width: 100%;
     overflow-x: hidden; overflow-y: auto;
-    background: var(--bg-page); color: var(--text-main);
+    background: var(--bg-main); color: var(--text-primary);
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     transition: background 0.2s, color 0.2s;
   }
@@ -87,7 +95,7 @@ STYLE_BLOCK = """\
   #vn-topbar {
     flex-shrink: 0;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 10px 16px; background: var(--bg-bar);
+    padding: 10px 16px; background: var(--bg-card);
     border-bottom: 1px solid var(--border-color);
     font-size: 14px; flex-wrap: wrap; gap: 10px 16px;
   }
@@ -98,7 +106,7 @@ STYLE_BLOCK = """\
   .vn-select, .vn-btn {
     padding: 5px 11px; border-radius: 6px;
     border: 1px solid var(--control-border);
-    background: var(--control-bg); color: var(--text-main);
+    background: var(--bg-input); color: var(--text-primary);
     font-family: inherit; font-size: 13.5px; line-height: 1.3; cursor: pointer;
     max-width: 100%;
   }
@@ -112,7 +120,7 @@ STYLE_BLOCK = """\
   .vn-input {
     padding: 4px 8px; border-radius: 6px;
     border: 1px solid var(--control-border);
-    background: var(--control-bg); color: var(--text-main);
+    background: var(--bg-input); color: var(--text-primary);
     font-family: inherit; font-size: 13.5px; line-height: 1.3;
     max-width: 100%;
   }
@@ -138,13 +146,13 @@ STYLE_BLOCK = """\
   }
   .vn-tb-title {
     display: inline-flex; align-items: center; gap: 5px;
-    font-size: 13px; font-weight: 600; color: var(--text-main); white-space: nowrap;
+    font-size: 13px; font-weight: 600; color: var(--text-primary); white-space: nowrap;
   }
   /* Nhóm nút chọn nhanh — segmented control giống TradingView */
   .vn-pills {
     display: inline-flex; align-items: center; gap: 2px; padding: 2px;
     background: var(--seg-bg); border: 1px solid var(--control-border);
-    border-radius: 8px; height: 32px;
+    border-radius: 6px; height: 32px;
   }
   .vn-pill {
     height: 26px; padding: 0 10px; border: 0; border-radius: 6px;
@@ -155,7 +163,7 @@ STYLE_BLOCK = """\
   }
   .vn-pill:hover { background: var(--seg-hover); color: var(--text-main); }
   .vn-pill.is-active {
-    background: var(--control-bg); color: var(--accent);
+    background: var(--bg-input); color: var(--accent);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
   }
   .vn-pill:focus-visible, .vn-btn:focus-visible, .vn-input:focus-visible,
@@ -164,13 +172,13 @@ STYLE_BLOCK = """\
   .vn-date-field {
     display: inline-flex; align-items: center; gap: 6px; height: 32px;
     padding: 0 8px; border: 1px solid var(--control-border);
-    border-radius: 8px; background: var(--control-bg);
+    border-radius: 6px; background: var(--bg-input);
     font-size: 13px; white-space: nowrap;
   }
   .vn-date-field > span { color: var(--text-muted); font-size: 12.5px; }
   .vn-date-field input[type="date"] {
     height: 28px; padding: 0; border: 0; background: transparent;
-    color: var(--text-main); font-family: inherit; font-size: 13px;
+    color: var(--text-primary); font-family: inherit; font-size: 13px;
     width: 122px; max-width: 100%; cursor: pointer;
   }
   .vn-date-field input[type="date"]::-webkit-calendar-picker-indicator {
@@ -187,6 +195,7 @@ STYLE_BLOCK = """\
   .vn-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); opacity: 1; }
   #vn-tb-msg { font-size: 12.5px; color: var(--text-footer); white-space: nowrap; min-width: 0; }
   #vn-tb-msg.is-error { color: #dc2626; font-weight: 600; }
+  body.dark-mode #vn-tb-msg.is-error { color: #f87171; }
   .vn-muted { color: var(--text-muted); font-size: 13px; }
   #main-content {
     flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%;
@@ -201,7 +210,7 @@ STYLE_BLOCK = """\
   .vn-footer {
     flex-shrink: 0; text-align: center; padding: 10px 12px 16px;
     font-size: 13px; color: var(--text-footer);
-    background: var(--bg-footer); border-top: 1px solid var(--border-color);
+    background: var(--bg-card); border-top: 1px solid var(--border-color);
   }
   @media (max-width: 860px) {
     #vn-topbar { padding: 8px 12px; font-size: 13px; gap: 8px 12px; }
@@ -332,6 +341,31 @@ window.BREADTH_DATA = {groups_json};
   var isDark = false;
   var currentGroup = 'HOSE';
 
+  /* Bảng màu Light/Dark dùng chung cho CSS variables, Plotly layout (relayout),
+     màu đường chỉ số, tooltip O/H/L/Vol và thanh trạng thái. Dark theo slate:
+     nền #0f172a, card/input #1e293b, viền #334155, chữ #f8fafc/#cbd5e1/#94a3b8. */
+  var THEME = {
+    light: {
+      bg: '#ffffff', card: '#f7f7f7', input: '#ffffff', border: '#dddddd',
+      textPrimary: '#222222', textMuted: '#555555', textFooter: '#888888',
+      axis: '#222222', title: '#222222',
+      legendBg: 'rgba(255,255,255,0.85)', legendBorder: 'rgba(0,0,0,0.08)', legendText: '#222222',
+      grid: '#cccccc', indexLine: '#7c3aed',
+      up: '#16a34a', down: '#dc2626', warn: '#b45309',
+      ohlc: { o: '#2563eb', h: '#16a34a', l: '#dc2626' }, vol: '#7c3aed'
+    },
+    dark: {
+      bg: '#0f172a', card: '#1e293b', input: '#1e293b', border: '#334155',
+      textPrimary: '#f8fafc', textMuted: '#cbd5e1', textFooter: '#94a3b8',
+      axis: '#cbd5e1', title: '#f8fafc',
+      legendBg: '#1e293b', legendBorder: '#334155', legendText: '#e2e8f0',
+      grid: 'rgba(148, 163, 184, 0.12)', indexLine: '#c084fc',
+      up: '#4ade80', down: '#f87171', warn: '#fbbf24',
+      ohlc: { o: '#60a5fa', h: '#4ade80', l: '#f87171' }, vol: '#c084fc'
+    }
+  };
+  function theme() { return isDark ? THEME.dark : THEME.light; }
+
   /* Trạng thái hiển thị của từng đường > MA, GHI NHỚ khi đổi nhóm ngành.
      Mặc định: chỉ bật > MA50 và > MA200. */
   var maVisible = { ma10: false, ma20: false, ma50: true, ma200: true };
@@ -341,11 +375,18 @@ window.BREADTH_DATA = {groups_json};
      (refreshIndexHover) -> không thể lệch nhau. customdata luôn 8 cột theo thứ tự
      [O, H, L, Vol, pct_MA10, pct_MA20, pct_MA50, pct_MA200] nên ẩn MA nào cũng đúng. */
   var OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' };
+  var OHLC_COLORS_DARK = { o: '#60a5fa', h: '#4ade80', l: '#f87171' };
   /* Vol: tím đậm — nổi bật, không trùng màu O/H/L và không trùng 4 màu đường MA. */
   var VOL_COLOR = '#7c3aed';
-  var ohlcRow = '<span style="color:' + OHLC_COLORS.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
-                ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
-                ' &nbsp;·&nbsp; <span style="color:' + OHLC_COLORS.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
+  var VOL_COLOR_DARK = '#c084fc';
+  function ohlcColors() { return isDark ? OHLC_COLORS_DARK : OHLC_COLORS; }
+  function volColor() { return isDark ? VOL_COLOR_DARK : VOL_COLOR; }
+  function ohlcRow() {
+    var c = ohlcColors();
+    return '<span style="color:' + c.o + '"><b>O</b> %{customdata[0]:,.2f}</span>' +
+           ' &nbsp;·&nbsp; <span style="color:' + c.h + '"><b>H</b> %{customdata[1]:,.2f}</span>' +
+           ' &nbsp;·&nbsp; <span style="color:' + c.l + '"><b>L</b> %{customdata[2]:,.2f}</span>';
+  }
   /* Dòng MA Ratio — màu khớp các đường ở tầng dưới. */
   var MA_HOVER = [
     { key: 'pct_MA10', role: 'ma10', name: '> MA10', color: '#17becf' },
@@ -362,8 +403,8 @@ window.BREADTH_DATA = {groups_json};
   }
   function indexHoverTpl(state, lab) {
     var tail = maRowFor(state);
-    return '<b>' + lab + '</b> %{y:,.2f}<br>' + ohlcRow +
-           '<br><span style="color:' + VOL_COLOR + '"><b>Vol</b> %{customdata[3]:,.0f}</span>' +
+    return '<b>' + lab + '</b> %{y:,.2f}<br>' + ohlcRow() +
+           '<br><span style="color:' + volColor() + '"><b>Vol</b> %{customdata[3]:,.0f}</span>' +
            (tail ? '<br>' + tail : '') + '<extra></extra>';
   }
 
@@ -542,19 +583,25 @@ window.BREADTH_DATA = {groups_json};
     var s = g && g.index_snapshot;
     if (!s) {
       var has = g && g.index_points && g.index_points.some(function (v) { return v !== null; });
-      el.style.color = '#b45309';
+      el.style.color = theme().warn;
       el.textContent = has ? '' : ('⚠ Chưa có điểm số ' + indexLabel(groupCode) + ' (API chỉ số lỗi và lịch sử chưa được nạp)');
       return;
     }
+    var th = theme();
     var up = s.change_pct >= 0;
-    var color = up ? '#16a34a' : '#dc2626';
+    var color = up ? th.up : th.down;
     var d = s.date.split('-');
-    var txt = indexLabel(groupCode) + ' ' + fmtNum(s.close, 2) + ' ' + (up ? '▲ +' : '▼ ') +
-      fmtNum(s.change, 2) + ' (' + (up ? '+' : '') + fmtNum(s.change_pct, 2) + '%)';
-    if (s.up != null && s.down != null) txt += ' · ' + s.up + '↑ ' + (s.no_change || 0) + '= ' + s.down + '↓';
-    txt += ' · ' + d[2] + '/' + d[1] + '/' + d[0] + (s.is_final ? '' : ' (tạm thời)');
+    var txt = '<span style="color:' + color + '">' + indexLabel(groupCode) + ' ' + fmtNum(s.close, 2) + ' ' +
+      (up ? '▲ +' : '▼ ') + fmtNum(s.change, 2) + ' (' + (up ? '+' : '') + fmtNum(s.change_pct, 2) + '%)</span>';
+    if (s.up != null && s.down != null) {
+      txt += ' · <span style="color:' + th.up + '">' + s.up + '↑</span> ' +
+             '<span style="color:' + th.textMuted + '">' + (s.no_change || 0) + '=</span> ' +
+             '<span style="color:' + th.down + '">' + s.down + '↓</span>';
+    }
+    txt += ' · <span style="color:' + th.textMuted + '">' + d[2] + '/' + d[1] + '/' + d[0] +
+      (s.is_final ? '' : ' (tạm thời)') + '</span>';
     el.style.color = color;
-    el.textContent = txt;
+    el.innerHTML = txt;
   }
 
   /* Cắt bỏ tín hiệu Mua/Bán nằm NGOÀI khoảng ngày của biểu đồ.
@@ -690,7 +737,7 @@ window.BREADTH_DATA = {groups_json};
         x: times, y: clean(gData.index_points),
         customdata: cd, hovertemplate: idxTpl,
         name: (SHORT_NAMES[currentLang] || SHORT_NAMES.vi).idx.replace('{IDX}', label),
-        line: Object.assign({}, traces[i].line, { width: LINE_WIDTH.index }),
+        line: Object.assign({}, traces[i].line, { width: LINE_WIDTH.index, color: theme().indexLine }),
         connectgaps: false
       });
     });
@@ -714,7 +761,7 @@ window.BREADTH_DATA = {groups_json};
     layout.uirevision = 'breadth';      /* cố định -> giữ zoom khi đổi nhóm */
     layout.title = Object.assign({}, layout.title, {
       text: (I18N[currentLang].titlePrefix || '').replace(/VN-Index/g, label) + ' — ' + grpName,
-      font: Object.assign({}, (layout.title || {}).font, { color: isDark ? '#f3f4f6' : '#222222' })
+      font: Object.assign({}, (layout.title || {}).font, { color: theme().title })
     });
     layout.xaxis = Object.assign({}, layout.xaxis, { title: { text: '' } });
     layout.xaxis2 = Object.assign({}, layout.xaxis2, { title: { text: I18N[currentLang].xAxis } });
@@ -987,7 +1034,10 @@ window.BREADTH_DATA = {groups_json};
       else if (role === 'index') { ii.push(i); iw.push(LINE_WIDTH.index); }
     });
     if (mi.length) Plotly.restyle(gdiv, { 'line.width': mw }, mi);
-    if (ii.length) Plotly.restyle(gdiv, { 'line.width': iw }, ii);
+    if (ii.length) {
+      var idxColors = ii.map(function () { return theme().indexLine; });
+      Plotly.restyle(gdiv, { 'line.width': iw, 'line.color': idxColors }, ii);
+    }
   }
 
   function syncMaCheckboxes(gdiv) {
@@ -1023,36 +1073,59 @@ window.BREADTH_DATA = {groups_json};
   function applyLayout(gdiv) {
     var t = I18N[currentLang];
     var grpName = (GROUP_LABELS[currentGroup] && GROUP_LABELS[currentGroup][currentLang]) || currentGroup;
-    var bg = isDark ? '#111827' : '#ffffff';
-    var fg = isDark ? '#f3f4f6' : '#222222';
-    var grid = isDark ? '#374151' : '#cccccc';
+    var th = theme();
     Plotly.relayout(gdiv, {
       'title.text': t.titlePrefix.replace(/VN-Index/g, indexLabel(currentGroup)) + ' — ' + grpName,
-      'title.font.color': fg,
+      'title.font.color': th.title,
       'title.font.size': 18,
       'title.x': 0.01,
       'title.xanchor': 'left',
-      'paper_bgcolor': bg,
-      'plot_bgcolor': bg,
-      'font.color': fg,
+      /* Nền biểu đồ đồng bộ nền trang: light trắng, dark slate #0f172a. */
+      'paper_bgcolor': th.bg,
+      'plot_bgcolor': th.bg,
+      'font.color': th.axis,
       'font.size': 13,
       /* shared_xaxes: chỉ tầng dưới cùng hiện nhãn trục X */
       'xaxis.title.text': '',
-      'xaxis.gridcolor': grid,
+      'xaxis.gridcolor': th.grid,
+      'xaxis.tickfont.color': th.axis,
+      'xaxis.title.font.color': th.axis,
+      'xaxis.linecolor': th.border,
+      'xaxis.zerolinecolor': th.border,
       'xaxis2.title.text': t.xAxis,
-      'xaxis2.gridcolor': grid,
+      'xaxis2.gridcolor': th.grid,
+      'xaxis2.tickfont.color': th.axis,
+      'xaxis2.title.font.color': th.axis,
+      'xaxis2.linecolor': th.border,
+      'xaxis2.zerolinecolor': th.border,
       'yaxis.title.text': t.yLeft.replace(/VN-Index/g, indexLabel(currentGroup)),
+      'yaxis.tickfont.color': th.axis,
+      'yaxis.title.font.color': th.axis,
+      'yaxis.linecolor': th.border,
+      'yaxis.zerolinecolor': th.border,
       'yaxis2.title.text': t.yRight,
       'yaxis2.range': [0, 100],
-      'yaxis2.gridcolor': grid,
-      /* Legend nằm TRÊN vùng vẽ, không bao giờ đè lên nhãn trục X. */
+      'yaxis2.gridcolor': th.grid,
+      'yaxis2.tickfont.color': th.axis,
+      'yaxis2.title.font.color': th.axis,
+      'yaxis2.linecolor': th.border,
+      'yaxis2.zerolinecolor': th.border,
+      /* Legend: dark dùng nền #1e293b + viền #334155 + chữ #e2e8f0 (không còn nền trắng). */
       'legend.orientation': 'h',
       'legend.yanchor': 'bottom',
       'legend.y': 1.02,
       'legend.xanchor': 'left',
       'legend.x': 0,
       'legend.font.size': 13,
+      'legend.font.color': th.legendText,
+      'legend.bgcolor': th.legendBg,
+      'legend.bordercolor': th.legendBorder,
+      'legend.borderwidth': 1,
       'legend.itemwidth': 30,
+      /* Tooltip hover: dark dùng card tối, không để nền trắng lạc lõng. */
+      'hoverlabel.bgcolor': th.card,
+      'hoverlabel.bordercolor': th.border,
+      'hoverlabel.font.color': th.textPrimary,
       'margin.t': 96,
       'margin.b': 64,
       'margin.l': 8,
@@ -1067,8 +1140,19 @@ window.BREADTH_DATA = {groups_json};
       'yaxis2.tickfont.size': 12,
       'modebar.remove': ['logo']
     });
+    /* Tầng khối ngoại (nếu có): đồng bộ lưới/chữ trục Y thứ ba. */
+    if (gdiv.layout && gdiv.layout.yaxis3) {
+      Plotly.relayout(gdiv, {
+        'yaxis3.gridcolor': th.grid,
+        'yaxis3.tickfont.color': th.axis,
+        'yaxis3.title.font.color': th.axis,
+        'yaxis3.linecolor': th.border,
+        'yaxis3.zerolinecolor': th.border
+      });
+    }
     tagTraces(gdiv);
     restyleTraces(gdiv);
+    refreshIndexHover(gdiv);
     syncMaCheckboxes(gdiv);
   }
 
@@ -1088,6 +1172,7 @@ window.BREADTH_DATA = {groups_json};
     populateGroups();
     syncTimebarUI();
     if (gdiv) applyLayout(gdiv);
+    renderIndexInfo(currentGroup);
   }
 
   function bindMaCheckbox(gdiv, m) {
