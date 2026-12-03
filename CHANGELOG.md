@@ -2,6 +2,45 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.1] - 04/12/2026 — SỬA GẤP: đổi nhóm ngành làm biến mất đường chỉ số
+
+### 🐞 Triệu chứng
+Chọn một nhóm khác (VN30, VNSML, VNDIAMOND…) thì **đường chỉ số biến mất hoàn toàn**; quay lại
+HOSE/VN-Index cũng không hiện lại. Trang chỉ còn các đường `> MA`.
+
+### 🔎 Nguyên nhân
+`updateGroupChart()` gọi:
+
+```js
+Plotly.react(gdiv, traces, { uirevision, 'title.text', 'xaxis.title.text', ... });
+```
+
+`Plotly.react()` **RESET toàn bộ layout** về đúng những gì được truyền vào. Vì layout truyền
+vào chỉ có vài khoá, `yaxis.domain` và `yaxis2.domain` bị đưa về `[0, 1]` ⇒ hai tầng chồng
+lên nhau, tầng giá bị tầng breadth che và đường chỉ số (cùng nhãn trục, phạm vi trục) biến mất.
+Đo được trước khi sửa: `yaxis.domain [0,1]`, `yaxis2.domain [0,1]` (đúng phải là `[0.418, 1]`
+và `[0, 0.388]`). Bug nằm ở `react()` chứ không phải ở dữ liệu.
+
+### ✅ Sửa
+- Thêm `cloneLayout(gdiv)`: **sao chép layout hiện tại** (`JSON.parse(JSON.stringify(gdiv.layout))`)
+  rồi chỉ ghi đè `title`, `xaxis/xaxis2/yaxis/yaxis2.title`, `yaxis2.range`, `uirevision`.
+  Không còn thuộc tính nào (domain, margin, legend, màu nền, `ticksuffix`…) bị mất.
+- Dự phòng: nếu layout hiện tại thiếu domain 2 tầng, khôi phục đúng `[0.418, 1]` / `[0, 0.388]`.
+- Bỏ `autorange`/`range` cũ của các trục trước khi react để trục Y tự co giãn theo dữ liệu nhóm mới;
+  riêng `yaxis2` luôn ghim `[0, 100]`.
+- `applyLayout()` tách nhãn trục X: tầng trên `''`, `xaxis2` (tầng dưới) mới có nhãn
+  ⇒ hết cảnh "Thời gian" chồng "Timeline".
+- `analysis.py`: bỏ `xaxis_title="Timeline"` (áp cho mọi tầng) và đặt nhãn chỉ ở tầng cuối.
+
+### 🧪 Test mới
+- `tests/test_pages_e2e.py`: nạp **trang thật** vào jsdom + Plotly thật (cần `npm i jsdom @napi-rs/canvas`),
+  đổi nhóm `VNSML → HOSE → VN30 → HOSE`, rồi kiểm tra: không lỗi JS, domain 2 tầng còn nguyên,
+  `yaxis2.range == [0,100]`, và **path SVG của đường chỉ số không rỗng** (> 500 ký tự).
+  Test này đã được kiểm chứng là **fail** khi tái tạo lại bug ⇒ chặn được hồi quy.
+- 4 test tĩnh nữa trong `tests/test_build_pages.py` (phải dùng `cloneLayout`, giữ domain, gán lại
+  title qua `Object.assign`).
+- Tổng: **137 passed**.
+
 ## [1.4.0] - 03/12/2026 — Biểu đồ 2 tầng, hết giật khi đổi nhóm ngành, breadth chính xác hơn
 
 ### 📊 Tách biểu đồ thành 2 tầng (dùng chung trục X)
@@ -52,7 +91,7 @@ Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio 
   thiểu, cấu trúc 2 tầng (domain tách rời ~60/40, `xaxis.matches == "x2"`), `yaxis2.range [0,100]`,
   3 đường tham chiếu ở đúng tầng breadth, `connectgaps`, `uirevision`, nhãn `> MA…`, mặc định
   MA50/MA200, ghi nhớ trạng thái, và script dựng lại chart.
-- Tổng: **128 passed**.
+- Tổng: **132 passed** (xem 1.4.1: +5 test).
 
 ## [1.3.0] - 03/12/2026 — Sửa lỗi UI/UX: responsive + legend đè nhãn trục X
 

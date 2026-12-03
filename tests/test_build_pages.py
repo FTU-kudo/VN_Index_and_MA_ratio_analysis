@@ -215,3 +215,43 @@ def test_docs_index_is_responsive():
     assert 'name="viewport"' in head_chunk
     assert "transform: scale" not in head_chunk
     assert "clamp(520px, 65vh, 900px)" in head_chunk
+
+
+# ── Hồi quy: đổi nhóm ngành làm biến mất đường chỉ số (12/2026) ────────────────
+# Nguyên nhân: `Plotly.react(gd, traces, PARTIAL_LAYOUT)` — Plotly RESET mọi thuộc tính
+# layout không được truyền vào, nên `yaxis.domain` / `yaxis2.domain` quay về [0,1]:
+# hai tầng chồng lên nhau, tầng giá bị chính tầng breadth che và đường chỉ số biến mất.
+# Bài học: layout truyền cho `react()` phải dựng TỪ layout hiện tại.
+
+def test_js_clones_current_layout_before_react():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "function cloneLayout(gdiv)" in js
+    assert "JSON.parse(JSON.stringify(src))" in js, "phải sao chép layout hiện tại"
+    assert "var layout = cloneLayout(gdiv);" in js, "react() phải dùng layout đầy đủ"
+    # Không được còn layout rút gọn chỉ có vài khoá
+    assert "var layout = {\n      uirevision:" not in js
+
+
+def test_js_layout_keeps_two_tier_domains():
+    js = build_pages.BOTTOM_SNIPPET
+    # có dự phòng khôi phục domain 60/40 và luôn ghim range 0–100 cho tầng breadth
+    assert "[0.418, 1.0]" in js
+    assert "[0.0, 0.388]" in js
+    assert "out.yaxis2.range = [0, 100]" in js
+
+
+def test_js_react_layout_preserves_axis_domains():
+    js = build_pages.BOTTOM_SNIPPET
+    i = js.index("var layout = cloneLayout(gdiv);")
+    block = js[i:i + 1600]
+    # các khoá quan trọng phải được gán lại bằng Object.assign (không xoá domain/legend/margin)
+    for key in ("layout.title = Object.assign", "layout.xaxis = Object.assign",
+                "layout.xaxis2 = Object.assign", "layout.yaxis = Object.assign",
+                "layout.yaxis2 = Object.assign"):
+        assert key in block, key
+
+
+def test_apply_layout_sets_x_titles_per_tier():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "'xaxis.title.text': ''" in js, "tầng trên không có nhãn trục X"
+    assert "'xaxis2.title.text': t.xAxis" in js, "chỉ tầng dưới có nhãn trục X"
