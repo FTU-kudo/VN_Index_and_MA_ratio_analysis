@@ -2,6 +2,28 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.8.0] - 04/12/2026 — Nhãn "Truy cập lúc" + ngày dữ liệu mới nhất
+
+### 🕐 Nhãn thời gian truy cập
+- Tiếng Việt: `🕐 Accessed at:` → **`🕐 Truy cập lúc:`** (theo yêu cầu).
+- Tiếng Anh giữ nguyên `🕐 Accessed at:`.
+- Nhãn có `id="vn-access-label"` và được đồng bộ trong `applyUI()` mỗi khi đổi VI/EN
+  (trước đây nhãn nằm cứng trong HTML nên đổi ngôn ngữ vẫn hiện tiếng Anh).
+
+### 📅 Ngày dữ liệu mới nhất
+- Thêm ngay cạnh thời gian truy cập: **`📅 Dữ liệu đến: 03/12/2026`** (VI) /
+  **`📅 Data through: 03/12/2026`** (EN).
+- Giá trị lấy từ ngày cuối của `BREADTH_DATA.dates` (ngày giao dịch mới nhất trong
+  dữ liệu biểu đồ), định dạng `dd/mm/yyyy`, qua `renderDataThrough()`; không phụ thuộc
+  nhóm ngành đang chọn nên đổi HOSE/VN30/... vẫn hiện đúng ngày dữ liệu.
+- Ví dụ header: `🕐 Truy cập lúc: 04/12/2026 01:21:17 (UTC+7) · 📅 Dữ liệu đến: 03/12/2026`.
+
+### 🧪 Test
+- Pipeline: +1 test (nhãn + `renderDataThrough` + i18n 2 ngôn ngữ).
+- E2E: +1 test chạy jsdom/Plotly thật (VI `Truy cập lúc:`/`Dữ liệu đến: 03/12/2026`,
+  EN `Accessed at:`/`Data through: 03/12/2026`, đổi ngôn ngữ qua lại vẫn đúng).
+- Tổng: **183 passed**.
+
 ## [1.7.0] - 03/12/2026 — Nâng cấp toàn diện Dark Mode + đồng bộ Design Tokens
 
 ### 🌙 Dark Mode Plotly (không còn nền trắng lạc lõng)
