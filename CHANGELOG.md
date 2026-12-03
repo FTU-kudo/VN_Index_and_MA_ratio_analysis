@@ -2,6 +2,23 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.2.4] - 03/12/2026 — Sửa banner đỏ "Unexpected token inside entity" trên trang GitHub Pages
+
+- **Triệu chứng**: https://ftu-kudo.github.io/VN_Index_and_MA_ratio_analysis/ hiện hộp đỏ
+  *"This page contains the following errors: error on line 1 at column 247: Unexpected token inside entity"*,
+  tab trình duyệt không có tiêu đề.
+- **Nguyên nhân**: `build_pages.py` chạy `re.sub(r"<title>.*?</title>", ...)` trên **toàn bộ file**.
+  Chart do plotly sinh ra không có `<title>` trong `<head>`, nhưng plotly.min.js nhúng sẵn chuỗi SVG logo
+  `" <title>plotly-logomark</title>", ...`. Regex cũ vì thế ghi đè chính `<title>` của SVG bằng
+  `Market Breadth: VN-Index & MA Ratio Analysis (...)` — **`&` trần** làm hỏng XML của SVG, và cột 247
+  chính là vị trí `<title>` trong chuỗi SVG đó. Trình duyệt parse SVG lỗi → hiện banner.
+- **Sửa**: thêm `set_page_title()` chỉ thay `<title>` nằm trong `<head>` và luôn escape HTML
+  (`&` → `&amp;`); thêm `ensure_doctype()` bù `<!DOCTYPE html>` (trang trước đây ở quirks mode);
+  `escape_text()` dùng chung.
+- **Test hồi quy**: `tests/test_build_pages.py` (8 test) khoá lại: tiêu đề chỉ ghi trong `<head>`,
+  luôn escape, `<title>plotly-logomark</title>` của logo phải còn nguyên, doctype có mặt.
+- Build lại `docs/index.html` (7.128.270 bytes). Tổng test: **95 passed**.
+
 ## [1.2.3] - 03/12/2026 — Đính chính: 24/11/2026 là ngày nghỉ, không phải dữ liệu mất
 
 - Xác nhận 24/11/2026 là **Ngày Văn hoá Việt Nam** (Nghị quyết 28/2026/QH16) → HOSE/HNX đóng cửa,

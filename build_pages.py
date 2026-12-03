@@ -406,6 +406,64 @@ window.BREADTH_DATA = {groups_json};
 """
 
 
+def escape_text(text):
+    """Escape `&`, `<`, `>` để chèn an toàn vào HTML (tránh `&` trần trong <title>)."""
+    return (
+        text.replace("&", "&amp;")
+        .replace("<", "&lt;")
+        .replace(">", "&gt;")
+    )
+
+
+def _head_span(html):
+    """Trả về (start, end) của phần nội dung <head>...</head>; (-1, -1) nếu không có."""
+    m = re.search(r"<head[^>]*>", html, flags=re.IGNORECASE)
+    if not m:
+        return -1, -1
+    close = re.search(r"</head\s*>", html[m.end():], flags=re.IGNORECASE)
+    if not close:
+        return m.end(), m.end()
+    return m.end(), m.end() + close.start()
+
+
+def set_page_title(html, title):
+    """Ghi <title> vào DUY NHẤT <head>.
+
+    Lỗi cũ: `re.sub(r"<title>.*?</title>", ..., count=1)` chạy trên toàn file. Chart do
+    plotly sinh ra không có <title> trong <head>, nhưng plotly.min.js có sẵn một chuỗi
+    SVG logo `" <title>plotly-logomark</title>", ...`. Regex cũ vì thế ghi đè chính
+    <title> nằm trong SVG đó bằng một chuỗi chứa `&` trần
+    ("...VN-Index & MA Ratio Analysis..."), làm hỏng XML của SVG → trình duyệt hiện
+    banner đỏ "error on line 1 at column 247: Unexpected token inside entity".
+
+    Ở đây chỉ thay <title> nằm trong <head>, và luôn escape nội dung.
+    """
+    safe = escape_text(title)
+    tag = f"<title>{safe}</title>"
+
+    start, end = _head_span(html)
+    if start < 0:
+        # Không có <head>: chèn ngay sau <html> (hoặc đầu file).
+        if re.search(r"<html[^>]*>", html, flags=re.IGNORECASE):
+            return re.sub(r"(<html[^>]*>)", lambda m: f"{m.group(1)}\n<head>\n{tag}", html, count=1)
+        return f"{tag}\n{html}"
+
+    head = html[start:end]
+    if re.search(r"<title\b", head, flags=re.IGNORECASE):
+        head = re.sub(r"<title\b[^>]*>.*?</title\s*>", tag, head, count=1, flags=re.IGNORECASE | re.DOTALL)
+    else:
+        head = f"\n{tag}{head}"
+    return html[:start] + head + html[end:]
+
+
+def ensure_doctype(html):
+    """Thêm <!DOCTYPE html> nếu thiếu (plotly sinh ra `<html>` trần)."""
+    stripped = html.lstrip("\ufeff \t\r\n")
+    if stripped[:15].lower().startswith("<!doctype html"):
+        return html
+    return "<!DOCTYPE html>\n" + stripped
+
+
 def main():
     if not SRC.exists():
         print(f"ERROR: {SRC} not found. Run 'python analysis.py --build' first.", file=sys.stderr)
@@ -414,11 +472,7 @@ def main():
     html = SRC.read_text(encoding="utf-8")
 
     # 1. Inject / update <title> and STYLE_BLOCK in <head>
-    if "<title>" in html:
-        html = re.sub(r"<title>.*?</title>", f"<title>{PAGE_TITLE}</title>", html, count=1, flags=re.DOTALL)
-    else:
-        html = html.replace("<head>", f"<head>\n<title>{PAGE_TITLE}</title>", 1)
-
+    html = set_page_title(html, PAGE_TITLE)
     html = html.replace("</head>", f"{STYLE_BLOCK}\n</head>", 1)
 
     # 2. Wrap chart inside #main-content and inject TOP_BAR
@@ -440,6 +494,9 @@ def main():
     )
 
     html = re.sub(r"</body>", lambda _: f"</div>\n{bottom}\n</body>", html, count=1)
+
+    # 4. Chuẩn hoá doctype (trang thiếu doctype -> trình duyệt ở quirks mode)
+    html = ensure_doctype(html)
 
     DEST.parent.mkdir(parents=True, exist_ok=True)
     DEST.write_text(html, encoding="utf-8")
