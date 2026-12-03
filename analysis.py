@@ -329,20 +329,32 @@ HOVER_L_COLOR = "#dc2626"      # đỏ
 #: nên người xem không cần bảng chú giải riêng).
 HOVER_OHLC_COLORS = {"O": HOVER_O_COLOR, "H": HOVER_H_COLOR, "L": HOVER_L_COLOR}
 
+#: Màu khối lượng trong tooltip — tím đậm, tách hẳn khỏi O/H/L và khỏi 4 màu đường MA.
+HOVER_VOL_COLOR = "#7c3aed"
+
+#: Thứ tự chuẩn của 4 tỷ lệ > MA (dùng chung cho customdata 8 cột và template JS trong build_pages).
+MA_HOVER_ORDER = ("pct_MA10", "pct_MA20", "pct_MA50", "pct_MA200")
+
 
 def hover_ma_row(ma_keys, colors, names=None) -> str:
     """Dòng tỷ lệ % cổ phiếu > từng MA, lấy từ customdata[4..] — hiện CÙNG tooltip với giá.
 
-    Nhờ vậy rê chuột vào đường chỉ số là thấy đồng thời điểm số, O/H/L và toàn bộ MA Ratio
+    Nhờ vậy rê chuột vào đường chỉ số là thấy đồng thời điểm số, O/H/L và MA Ratio
     của đúng ngày đó, không phải nhìn hai tooltip ở hai tầng khác nhau.
+
+    `ma_keys` chỉ nên chứa các MA người dùng đang bật (checkbox) — tooltip sẽ chỉ hiện
+    đúng những chỉ số được chọn. Chỉ số cột customdata lấy theo `MA_HOVER_ORDER` (vị trí
+    cố định), KHÔNG theo thứ tự của `ma_keys`, để ẩn MA nào cũng không lệch số liệu.
     """
     names = names or [k.replace("pct_", "") for k in ma_keys]
     parts = []
-    for i, (key, name) in enumerate(zip(ma_keys, names)):
+    for key, name in zip(ma_keys, names):
+        if key not in MA_HOVER_ORDER:
+            continue
         color = colors.get(key, "#888888")
         parts.append(
             f'<span style="color:{color}">●</span> <b>&gt; {name}</b> '
-            f'%{{customdata[{4 + i}]:.1f}}%'
+            f'%{{customdata[{4 + MA_HOVER_ORDER.index(key)}]:.1f}}%'
         )
     return "<br>".join(parts)
 
@@ -359,9 +371,15 @@ def hover_ohlc_row() -> str:
     return f"{o} &nbsp;·&nbsp; {h} &nbsp;·&nbsp; {lo}"
 
 
+#: Mặc định công khai của tooltip = chỉ bật > MA50 + > MA200 (khớp checkbox mặc định trên trang).
+MA_HOVER_DEFAULT = ("pct_MA50", "pct_MA200")
+
 INDEX_HOVER = (
     "<b>{label}</b> %{{y:,.2f}}<br>" + hover_ohlc_row() +
-    "<br>Vol %{{customdata[3]:,.0f}}<extra></extra>"
+    "<br>" +
+    f'<span style="color:{HOVER_VOL_COLOR}"><b>Vol</b>'
+    " %{{customdata[3]:,.0f}}</span>" +
+    "<extra></extra>"
 )
 
 
@@ -551,14 +569,18 @@ def plot_market_breadth(
     # -> tooltip của đường chỉ số hiện ĐỒNG THỜI điểm số, O/H/L và toàn bộ MA Ratio.
     cd_cols = ["idx_open", "idx_high", "idx_low", "idx_volume"] if all(
         c in df.columns for c in ("idx_open", "idx_high", "idx_low", "idx_volume")) else []
+    # Customdata LUÔN đủ 8 cột (ổn định vị trí); tooltip chỉ in các MA mặc định đang bật.
     hover_ma = [m for m in ("pct_MA10", "pct_MA20", "pct_MA50", "pct_MA200") if m in df.columns]
     cd_parts = ([df[cd_cols].to_numpy()] if cd_cols else
                 [pd.DataFrame({c: [None] * len(df) for c in ("O", "H", "L", "V")}).to_numpy()])
     cd_parts += [df[[m]].to_numpy() for m in hover_ma]
     customdata = np.hstack(cd_parts)
 
+    # Tooltip mặc định chỉ in các MA đang bật (MA50 + MA200); build_pages.py dựng lại đúng
+    # theo checkbox người dùng chọn, nên ở đây không cần (và không nên) in cả 4.
+    hover_ma_shown = [m for m in hover_ma if m in MA_HOVER_DEFAULT]
     index_hover = INDEX_HOVER.format(label="VN-Index") + (
-        ("<br>" + hover_ma_row(hover_ma, colors)) if hover_ma else ""
+        ("<br>" + hover_ma_row(hover_ma_shown, colors)) if hover_ma_shown else ""
     )
 
     fig.add_trace(

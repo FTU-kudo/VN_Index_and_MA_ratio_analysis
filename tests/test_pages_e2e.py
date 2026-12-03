@@ -12,6 +12,7 @@ Chỉ chạy khi có `node` + `jsdom` + `@napi-rs/canvas` (cài bằng `npm i`),
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -221,13 +222,19 @@ def test_tooltip_ohlc_uses_three_colors(page):
 
 
 def test_tooltip_shows_index_and_ma_ratio_together(page):
-    """Yêu cầu UX: một tooltip hiện ĐỒNG THỜI điểm chỉ số và cả 4 tỷ lệ % vượt MA."""
+    """Yêu cầu UX: một tooltip hiện ĐỒNG THỜI điểm chỉ số và tỷ lệ % vượt MA đang bật."""
     raw = page["hover"]["raw"]
-    assert ">" + " MA10" in raw and ">" + " MA50" in raw and ">" + " MA200" in raw
-    assert "/" in raw or "," in raw            # có số điểm chỉ số
-    for color in ("#17becf", "#d62728", "#2ca02c", "#ff7f0e"):
-        styles = " ".join(sp["style"] for sp in page["hover"]["spans"])
+    styles = " ".join(sp["style"] for sp in page["hover"]["spans"])
+    # mặc định chỉ bật MA50 + MA200 -> tooltip chỉ có 2 dòng MA
+    # "> MA200" chứa "> MA20" -> loại trừ bằng ranh giới từ (sau nhãn là dấu cách)
+    assert re.search(r"> MA50\b", raw) and re.search(r"> MA200\b", raw)
+    assert not re.search(r"> MA10\b(?!0)", raw)
+    assert not re.search(r"> MA20\b(?!0)", raw)
+    assert "," in raw                                # có số điểm chỉ số
+    for color in ("#2ca02c", "#ff7f0e"):
         assert color in styles, f"thiếu màu {color} cho đường MA trong tooltip"
+    # Vol có màu riêng, khác O/H/L
+    assert "#7c3aed" in styles
 
 
 def test_tooltip_does_not_leak_markup(page):
