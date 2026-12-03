@@ -38,6 +38,11 @@ SNAPSHOT_SOURCE = "yuanta_index_transaction"
 TV_SOURCE = "yuanta_tradingview"
 BACKFILL_SOURCE = "yuanta_backfill"
 MIN_ROWS_FOR_INCREMENTAL = 30      # ít hơn ngưỡng này -> coi như chưa có lịch sử, tải đủ từ 2010
+# Mốc bắt đầu ghi nhận đã xác minh/nêu rõ cho các chỉ số ra đời sau 2010.
+# Các mã chưa có trong map vẫn query từ 2010; Yuanta trả về bar đầu tiên thực sự ghi nhận.
+INDEX_FIRST_RECORDED_DATE = {
+    "VN100": "2014-01-24",  # ngày cơ sở/lần đầu ghi nhận theo mốc do người dùng cung cấp
+}
 MAX_CONSECUTIVE_FAILS = 3          # cầu chì: 3 mã liên tiếp lỗi -> dừng, tránh gọi vô ích 22 lần
 # Ngưỡng lệch giá giữa lần tải trước và lần này (dấu hiệu giá bị điều chỉnh) -> cảnh báo, KHÔNG tự xoá.
 ADJUSTMENT_TOL = 1e-3
@@ -162,7 +167,14 @@ class IndexStore:
                 continue
             have = self.ohl[self.ohl["code"] == code]
             need_full = full_flag or len(have) < MIN_ROWS_FOR_INCREMENTAL
-            start = full_from if need_full else (max(have["time"]) - timedelta(days=overlap_days)).strftime("%Y-%m-%d")
+            if need_full:
+                # Với các chỉ số có mốc ra đời đã biết, không hỏi dữ liệu trước ngày đó.
+                # Các mã khác bắt đầu từ 2010; API lịch sử chỉ trả những phiên đã ghi nhận,
+                # nên chỉ số ra đời muộn tự nhiên bắt đầu từ ngày có bar đầu tiên.
+                inception = INDEX_FIRST_RECORDED_DATE.get(code)
+                start = max(full_from, inception) if inception else full_from
+            else:
+                start = (max(have["time"]) - timedelta(days=overlap_days)).strftime("%Y-%m-%d")
             h = client.get_index_history(code, start)
             if h.empty:
                 fails_in_row += 1
