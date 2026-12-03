@@ -2,6 +2,51 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.6.0] - 01/12/2026 — Thiết kế lại bộ lọc thời gian: Unified Control Header
+
+### 🎨 Giao diện mới
+Bộ lọc thời gian được **đưa lên header điều khiển trên cùng** (hàng 2, ngay dưới hàng
+"Nhóm ngành / Tỷ lệ > MA") và **xoá hoàn toàn thanh ở đáy biểu đồ**:
+
+```
+Nhóm ngành: [HOSE …]  Tỷ lệ > MA: ☐>MA10 ☐>MA20 ☑>MA50 ☑>MA200      🌙 Dark  🌐 VI  VN-Index 1,649.74 …
+─────────────────────────────────────────────────────────────────────────────────────────────
+⏱️ Khoảng thời gian  [1M][3M][6M][1Y][3Y][Toàn bộ]   Từ ngày:[25/06/2021] Đến ngày:[03/12/2026]  [Áp dụng]   Đang xem: …
+```
+
+- **Bỏ dropdown chọn chế độ** rườm rà, thay bằng **segmented pills** `1M · 3M · 6M · 1Y · 3Y ·
+  Toàn bộ` — pill đang bật có nền trắng + chữ màu accent + đổ bóng nhẹ (kiểu TradingView).
+- **Ô ngày dạng field gọn**: khung bo 8px, nhãn nhỏ `Từ ngày:` / `Đến ngày:` nằm trong khung,
+  input date không viền bên trong, icon lịch đảo màu ở dark mode.
+- **Đồng bộ số đo**: mọi `.vn-select` / `.vn-btn` / `.vn-date-field` cao **32px**, chữ **13px**;
+  pills 26px chữ 12.5px; `gap` 8–10px; bo góc 8px; accent `#2563eb` (light) / `#3b82f6` (dark).
+- Footer `Data published at…` giữ nguyên, căn giữa ở đáy trang.
+
+### 🧠 Logic thông minh (yêu cầu 3)
+| Thao tác | Kết quả |
+|---|---|
+| Chọn **Từ ngày** + **Đến ngày** rồi bấm **Áp dụng** (hoặc Enter) | lọc đúng khoảng đó |
+| Đã chọn **Từ ngày = 01/01/2024** rồi bấm **[3M]** | tự điền **Đến ngày = 01/04/2024** và vẽ lại **ngay**, không cần Áp dụng |
+| **Từ ngày** còn ở mặc định đầu kỳ rồi bấm **[6M]** | tính **lùi 6 tháng từ ngày mới nhất** của dữ liệu |
+| Bấm pill | áp dụng ngay + pill được tô sáng; nhập tay thì pill bỏ sáng |
+| Nhập khoảng trùng đúng khoảng một pill | pill đó **được tô sáng lại** (`matchSpan`) |
+| Ngày ngược / thiếu | cảnh báo đỏ, khung **không** đổi |
+
+- Ngày ngoài vùng dữ liệu được **kẹp** (01/01/2020 → 25/06/2021) và nếu khoảng bị rỗng sau khi kẹp
+  thì tự tính `Đến ngày = Từ ngày + N tháng` từ mốc đã kẹp.
+- Vẫn lọc bằng `xaxis.range` (không cắt dữ liệu) ⇒ zoom/pan, tooltip gộp, tín hiệu Mua/Bán,
+  checkbox MA, đổi nhóm ngành (giữ nguyên khoảng) đều chạy như trước.
+
+### ♿ Khả năng truy cập
+`role="group"` + `aria-labelledby`, `aria-pressed` cho pill, `role="status" aria-live="polite"`
+cho dòng trạng thái, `:focus-visible` viền accent cho mọi control.
+
+### 🧪 Test
+- Pipeline: thay 4 test cũ bằng 6 test mới (TIME_BAR đã bị xoá, toolbar nằm trong header và
+  TRƯỚC biểu đồ, đủ 6 pill, số đo CSS đồng bộ, pill áp dụng ngay, i18n 2 ngôn ngữ).
+- E2E: 12 test chạy Plotly thật, gồm đúng 3 kịch bản trong yêu cầu + dark/EN + ngày ngược.
+- Tổng: **178 passed**.
+
 ## [1.5.0] - 01/12/2026 — Thanh chọn khoảng thời gian (time-range task bar)
 
 ### ✨ Tính năng mới
