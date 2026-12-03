@@ -19,6 +19,7 @@ Ghi file luôn ATOMIC (ghi .tmp rồi os.replace) để runner bị kill giữa 
 """
 from __future__ import annotations
 
+import math
 import os
 import tempfile
 from datetime import datetime, timedelta
@@ -216,8 +217,14 @@ class IndexStore:
     def gap_report(self, codes: Optional[Iterable[str]] = None, from_date: Optional[str] = None) -> Dict[str, dict]:
         """
         Liệt kê lỗ hổng của từng mã so với lịch giao dịch của VNINDEX (mốc chuẩn):
-        {code: {"first","last","n_rows","missing_dates":[...],"missing_count"}}
-        Ngày thiếu = ngày VNINDEX có bar nhưng mã đó không có (hoặc nằm ngoài khoảng of the code).
+        {code: {"first","last","n_rows","missing_dates":[...],"missing_count",
+                "missing_shared": [...], "missing_isolated": [...]}}
+
+        Lưu ý: ngày mà NHIỀU mã cùng thiếu thường là ngày sàn đóng cửa (lễ/halt) chứ không phải dữ liệu
+        bị mất - vd **24/11/2026 là Ngày Văn hoá Việt Nam**, HOSE/HNX nghỉ nên Yuanta cũng không có bar.
+        Vì vậy mỗi ngày thiếu được phân loại:
+          * `missing_shared`   : thiếu ở >= 50% số mã đang xét -> nhiều khả năng là ngày nghỉ (tham khảo)
+          * `missing_isolated` : chỉ một vài mã thiếu -> lỗ hổng THẬT cần backfill
         """
         codes = [str(c).upper() for c in (codes or self.ohl["code"].unique())]
         floor = adapter.to_date(from_date) if from_date else None
@@ -226,9 +233,11 @@ class IndexStore:
         if floor:
             calendar = [d for d in calendar if d >= floor]
 
+        per_code: Dict[str, set] = {}
         report: Dict[str, dict] = {}
         for code in codes:
             have = set(self.ohl[self.ohl["code"] == code]["time"])
+            per_code[code] = have
             if not have:
                 report[code] = {"first": None, "last": None, "n_rows": 0,
                                 "missing_dates": [str(d) for d in calendar], "missing_count": len(calendar)}
@@ -238,6 +247,16 @@ class IndexStore:
             missing = [d for d in expected if d not in have]
             report[code] = {"first": str(first), "last": str(last), "n_rows": len(have),
                             "missing_dates": [str(d) for d in missing], "missing_count": len(missing)}
+
+        # Đếm số mã thiếu cho từng ngày -> ngày "dùng chung" (nghỉ) tách khỏi ngày thiếu lẻ tẻ
+        absence: Dict[str, int] = {}
+        for code in report:
+            for d in report[code]["missing_dates"]:
+                absence[d] = absence.get(d, 0) + 1
+        threshold = max(2, math.ceil(len(codes) / 2))
+        for rep in report.values():
+            rep["missing_shared"] = [d for d in rep["missing_dates"] if absence.get(d, 0) >= threshold]
+            rep["missing_isolated"] = [d for d in rep["missing_dates"] if absence.get(d, 0) < threshold]
         return report
 
     def repair_ohlcv(

@@ -2,6 +2,14 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.2.3] - 03/12/2026 — Đính chính: 24/11/2026 là ngày nghỉ, không phải dữ liệu mất
+
+- Xác nhận 24/11/2026 là **Ngày Văn hoá Việt Nam** (Nghị quyết 28/2026/QH16) → HOSE/HNX đóng cửa,
+  Yuanta không có bar. Báo cáo fetch ngày 01/12 (`fetched: 9` cho 17/11→30/11) là **đúng**.
+- `IndexStore.gap_report()`: mỗi ngày thiếu được tách thành `missing_shared` (nhiều mã cùng thiếu =
+  ngày nghỉ/halt, chỉ để tham khảo) và `missing_isolated` (chỉ vài mã thiếu = lỗ hổng thật cần backfill).
+- Sửa lại tài liệu/docstring từng nói 24/11 là "phiên bị mất".
+
 ## [1.2.2] - 01/12/2026 — Sửa hồi quy làm hỏng workflow "Fetch Index OHLCV"
 
 - Workflow dữ liệu fail ở bước pytest (`ModuleNotFoundError: plotly`): `tests/test_pdf_export.py`
@@ -30,8 +38,10 @@ Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio 
   (ConnectTimeout trên GitHub Actions) và chuyển sang `ysradar…/v2/tradingview/history`
   (`{s:"ok", bars:[{t,o,h,l,c,v}]}`). Thêm `yuanta_adapter.py` map payload mới về schema cũ; client
   tự fallback TradingView → v3 cho cổ phiếu và `price_history` → field `Foreign*` cho khối ngoại.
-- **Dữ liệu bị thiếu** (vd. phiên 2026-11-24): thêm `IndexStore.repair_ohlcv()` + `scripts/backfill_index_ohlcv.py`
+- **Dữ liệu bị thiếu**: thêm `IndexStore.repair_ohlcv()` + `scripts/backfill_index_ohlcv.py`
   (idempotent, upsert, không bao giờ xoá dòng cũ) và workflow `backfill_index_ohlcv.yml`.
+  *(Đính chính: phiên 2026-11-24 từng bị coi là "bị mất" nhưng thực ra là **Ngày Văn hoá Việt Nam** —
+  sàn nghỉ, xem [1.2.3].)*
 - **Đơn vị giá**: nguồn mới trả nghìn VND cho cổ phiếu → tự phát hiện qua ngày chồng lấn và quy đổi về VND
   (trước đây chỉ chuyển được khi cache ở nghìn VND).
 - **`git pull --rebase origin main`** hard-code trong workflow → dùng `${GITHUB_REF_NAME}`.

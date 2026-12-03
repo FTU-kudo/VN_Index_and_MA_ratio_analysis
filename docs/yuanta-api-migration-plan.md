@@ -45,8 +45,14 @@ trên runner GitHub Actions):
 | `ysradar…/price_board/stock/list_stock_info` | 200, 412 records | OK |
 | `ysradar…/price_board/index/index_transaction/{CODE}` | 200, `response` là **object** | OK |
 
-Cộng thêm dữ liệu hiện có: `data/index_ohlcv.csv` **thiếu phiên 2026-11-24** (thứ Ba, ngày giao dịch)
-và `data/index_history.csv` chỉ còn đúng 1 phiên (2026-11-16) → dữ liệu đã bị mất một phần.
+Cộng thêm: ngày 2026-12-01 `data/index_history.csv` chỉ còn đúng 1 phiên (2026-11-16) → phần lịch sử
+điểm số bị mất (nay TradingView đã thay thế vai trò đó).
+
+**Đính chính (2026-12-03):** trước đây tài liệu này coi việc thiếu phiên **2026-11-24** là dữ liệu bị mất.
+Sai — ngày 24/11/2026 là **Ngày Văn hoá Việt Nam**, HOSE/HNX nghỉ theo Nghị quyết 28/2026/QH16, nên
+Yuanta (và mọi nguồn) không có bar. Dữ liệu trong repo **đúng**: 64.658 dòng, 22/22 chỉ số, mốc cuối
+2026-12-01. 13/14 ngày trong tuần bị thiếu trong 12 tháng gần nhất là ngày lễ (Tết Dương lịch,
+Tết Nguyên Đán 16–20/02, 27/04, 30/04–01/05, Quốc khánh 31/08–02/09); ngày còn lại chính là 24/11.
 
 ## 3. Đối chiếu với repo tham chiếu (`VN_indexes_market_breadth`)
 
@@ -85,7 +91,7 @@ theo ngành — ngoài phạm vi repo này.
 | B8 | Rate limit | 429 khi tải ~400 mã song song | giữ `Retry(429,5xx, respect_retry_after_header)` + rate-limit **thích ứng** (429 → tăng delay ×2, tối đa 2s; thành công → giảm dần) |
 | B9 | Khối ngoại | `price_history_foreign` cùng host chết | fallback: trích `ForeignVolumeBuy/Sell` ngay trong payload `price_history` v3; không có thì biểu đồ tự ẩn panel khối ngoại (như cũ) |
 | B10 | Snapshot chỉ số | `index_transaction` trả `{response: {…, ListTransaction:[…]}}` | `parse_snapshot_payload` (tách khỏi client để test offline), ngưỡng chốt phiên 15:15 |
-| B11 | Dữ liệu thiếu | thiếu 2026-11-24, `index_history.csv` gần rỗng | `IndexStore.repair_ohlcv()` + `scripts/backfill_index_ohlcv.py` (idempotent, upsert, **không xoá**) |
+| B11 | Dữ liệu thiếu | `index_history.csv` gần rỗng (2026-12-01); thiếu hụt cục bộ do API đứt (24/11 hoá ra là **ngày nghỉ**, không phải lỗ hổng) | `IndexStore.repair_ohlcv()` + `scripts/backfill_index_ohlcv.py` (idempotent, upsert, **không xoá**); `gap_report()` tách `missing_shared` (ngày nghỉ) khỏi `missing_isolated` (lỗ hổng thật) |
 | B12 | Test không chạy được | `tests/test_batch.py`, `test_quote.py`, `test_filter.py` import `vnstock` (không có trong `requirements.txt`) → `pytest` fail ngay ở bước collect | `tests/conftest.py` loại 3 script thăm dò đó khỏi collection (vẫn chạy tay được) |
 
 ## 5. Kế hoạch sửa (thứ tự thực hiện)
