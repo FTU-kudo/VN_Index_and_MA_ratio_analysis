@@ -451,52 +451,72 @@ def test_hover_hint_banner_present():
 # ── 8. Thanh chọn khoảng thời gian (task bar dưới biểu đồ) ─────────────────────
 # Yêu cầu: (1) "từ ngày → đến ngày"; (2) "từ ngày + xem trong N tháng".
 
-def test_timebar_html_has_both_modes():
-    tb = build_pages.TIME_BAR
-    assert 'id="vn-timebar"' in tb
-    for el in ("vn-tb-mode", "vn-tb-from", "vn-tb-to", "vn-tb-start",
-               "vn-tb-span", "vn-tb-apply", "vn-tb-reset", "vn-tb-msg"):
-        assert f'id="{el}"' in tb, f"thiếu {el}"
-    # chế độ 1: from -> to ; chế độ 2: start + N tháng
-    assert '<option value="range">' in tb and '<option value="span">' in tb
-    for months in ('value="1"', 'value="3"', 'value="6"', 'value="12"', 'value="24"', 'value="60"'):
-        assert months in tb
+def test_timebar_moved_into_unified_header():
+    """Thanh thời gian phải nằm TRONG #vn-topbar (hàng 2), không còn ở đáy biểu đồ."""
+    assert not hasattr(build_pages, "TIME_BAR"), "TIME_BAR (thanh dưới biểu đồ) phải bị xoá"
+    assert "{TIME_TOOLBAR}" in build_pages.TOP_BAR
+    assert 'id="vn-timebar"' in build_pages.TIME_TOOLBAR
+    assert 'class="vn-topbar-row"' in build_pages.TOP_BAR
 
-
-def test_timebar_css_switches_visible_fields_by_mode():
-    css = build_pages.STYLE_BLOCK
-    assert '#vn-timebar[data-mode="range"] .vn-tb-when-span' in css
-    assert '#vn-timebar[data-mode="span"] .vn-tb-when-range' in css
-
-
-def test_timebar_is_injected_between_chart_and_footer():
-    """Thứ tự trong trang: biểu đồ (đóng #main-content) -> thanh thời gian -> footer."""
-    src = build_pages.__file__ and open(build_pages.__file__, encoding="utf-8").read()
-    assert 'f"</div>\\n{TIME_BAR}\\n{bottom}\\n</body>"' in src.replace("'", '"') or \
-           "TIME_BAR}\\n{bottom}" in src
     doc = open("docs/index.html", encoding="utf-8").read()
-    i_close = doc.index("</div>\n<div id=\"vn-timebar\"")
+    i_topbar = doc.index('id="vn-topbar"')
+    i_timebar = doc.index('id="vn-timebar"')
+    i_main = doc.index('id="main-content"')
     i_footer = doc.index('class="vn-footer"')
-    assert i_close < i_footer, "thanh thời gian phải nằm trên footer"
+    assert i_topbar < i_timebar < i_main < i_footer, \
+        "thanh thời gian phải nằm trong header, TRƯỚC biểu đồ"
+    assert doc.count('id="vn-timebar"') == 1
 
 
-def test_timebar_js_uses_axis_range_not_data_filtering():
+def test_timebar_has_quick_pick_pills():
+    tb = build_pages.TIME_TOOLBAR
+    assert 'id="vn-tb-pills"' in tb
+    for span in ("1", "3", "6", "12", "36", "all"):
+        assert f'data-span="{span}"' in tb, f"thiếu pill {span}"
+    # nhãn hiển thị đúng như thiết kế
+    for label in ("1M", "3M", "6M", "1Y", "3Y"):
+        assert f">{label}</button>" in tb
+    assert not any(x in tb for x in ('vn-tb-mode', 'vn-tb-span"', 'vn-tb-start"', 'vn-tb-reset"')), \
+        "dropdown chọn chế độ + ô 'xem trong N tháng' cũ phải bị bỏ"
+
+
+def test_timebar_controls_share_height_and_font():
+    css = build_pages.STYLE_BLOCK
+    assert ".vn-select, .vn-btn, .vn-input { height: 32px; font-size: 13px; }" in css
+    assert ".vn-pills" in css and ".vn-pill.is-active" in css
+    assert ".vn-date-field" in css
+    assert "var(--accent)" in css and "var(--seg-bg)" in css
+    # biến màu phải có ở cả 2 theme
+    assert css.count("--accent:") == 2 and css.count("--seg-bg:") == 2
+
+
+def test_timebar_js_applies_quick_picks_immediately():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "function applySpanPill(gdiv, span)" in js
+    assert "function minusMonths(" in js and "function addMonths(" in js
+    # pill tự áp dụng, không cần bấm Áp dụng
+    assert "applySpanPill(gdiv, btn.getAttribute('data-span'))" in js
+    # pill -> tô sáng
+    assert "function syncPills()" in js and "classList.toggle('is-active'" in js
+    # gõ tay thì cần Áp dụng
+    assert "function applyTypedRange(gdiv)" in js
+    # pill trùng khoảng tự nhập vẫn được tô sáng
+    assert "function matchSpan(lo, hi)" in js
+
+
+def test_timebar_filters_by_axis_range():
     """Lọc bằng `xaxis.range` để zoom/pan + tooltip vẫn hoạt động, không cắt dữ liệu."""
     js = build_pages.BOTTOM_SNIPPET
     assert "function applyTimeRange(gdiv, lo, hi)" in js
     assert "'xaxis.range'" in js and "'xaxis2.range'" in js
-    assert "function addMonths(" in js and "function clampDate(" in js
-    # phải áp lại khoảng sau khi đổi nhóm (Plotly.react dựng lại trục)
-    assert "reapplyTimeRange(gdiv)" in js
-    # và phải cập nhật khi đổi ngôn ngữ
-    assert "syncTimebarUI();" in js
-    # Enter = Áp dụng
-    assert "e.key === 'Enter'" in js
+    assert "reapplyTimeRange(gdiv)" in js        # giữ khoảng khi đổi nhóm ngành
+    assert "syncTimebarUI();" in js               # đổi ngôn ngữ
+    assert "e.key === 'Enter'" in js              # Enter = Áp dụng
 
 
 def test_timebar_i18n_labels_present():
     js = build_pages.BOTTOM_SNIPPET
-    for key in ("tbTitle", "tbModeRange", "tbModeSpan", "tbApply", "tbReset",
+    for key in ("tbTitle", "tbAll", "tbFrom", "tbTo", "tbApply",
                 "tbErrOrder", "tbShowing"):
         assert js.count(key + ":") == 2, f"{key} phải có ở cả vi và en"
 

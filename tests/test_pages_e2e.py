@@ -153,77 +153,116 @@ const ymd = (v) => {
   const d = new Date(v);
   return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0') + '-' + String(d.getUTCDate()).padStart(2, '0');
 };
-function xRange() {
-  const gd = D.querySelector('.js-plotly-plot');
-  return (gd.layout.xaxis.range || []).map(ymd);
-}
-async function apply() { D.getElementById('vn-tb-apply').click(); await sleep(500); }
+const gd = () => D.querySelector('.js-plotly-plot');
+const xRange = () => (gd().layout.xaxis.range || []).map(ymd);
+const activePills = () => [...D.querySelectorAll('#vn-tb-pills .vn-pill')]
+  .filter((b) => b.classList.contains('is-active')).map((b) => b.textContent.trim());
+const msg = () => D.getElementById('vn-tb-msg').textContent;
+const pill = (label) => {
+  const b = [...D.querySelectorAll('#vn-tb-pills .vn-pill')].find((x) => x.textContent.trim() === label);
+  b.click();
+};
+const setDate = (id, v) => {
+  const el = D.getElementById(id);
+  el.value = v;
+  el.dispatchEvent(new w.Event('change'));
+};
+const inputs = () => [D.getElementById('vn-tb-from').value, D.getElementById('vn-tb-to').value];
 
 const out = { steps: {} };
 setTimeout(async () => {
   out.hasBar = !!D.getElementById('vn-timebar');
+  out.barInsideHeader = !!D.querySelector('#vn-topbar #vn-timebar');
+  out.barBeforeChart = D.body.innerHTML.indexOf('id="vn-timebar"') < D.body.innerHTML.indexOf('id="main-content"');
+  out.legacyModeSelectGone = !D.getElementById('vn-tb-mode') && !D.getElementById('vn-tb-reset');
   out.min = D.getElementById('vn-tb-from').min;
   out.max = D.getElementById('vn-tb-from').max;
-  out.defaultRange = xRange();
-
-  // (1) từ ngày -> đến ngày
-  D.getElementById('vn-tb-from').value = '2020-01-01';
-  D.getElementById('vn-tb-to').value = '2025-12-31';
-  await apply();
-  out.steps.range = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
-
-  // (2) từ ngày + 3 tháng
-  const mode = D.getElementById('vn-tb-mode');
-  mode.value = 'span'; mode.dispatchEvent(new w.Event('change'));
-  await sleep(350);
-  out.steps.spanDisplay = {
-    span: w.getComputedStyle(D.querySelector('.vn-tb-when-span')).display,
-    range: w.getComputedStyle(D.querySelector('.vn-tb-when-range')).display,
+  out.heights = {
+    select: w.getComputedStyle(D.querySelector('.vn-select')).height,
+    btn: w.getComputedStyle(D.getElementById('vn-tb-apply')).height,
+    dateField: w.getComputedStyle(D.querySelector('.vn-date-field')).height,
+    fontBtn: w.getComputedStyle(D.getElementById('vn-tb-apply')).fontSize,
   };
-  D.getElementById('vn-tb-start').value = '2024-01-15';
-  D.getElementById('vn-tb-span').value = '3';
-  await apply();
-  out.steps.span3 = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
+  out.defaultRange = xRange();
+  out.defaultMsg = msg();
 
-  // đổi N -> áp dụng ngay
-  const sp = D.getElementById('vn-tb-span'); sp.value = '12'; sp.dispatchEvent(new w.Event('change'));
+  // (a) pills: bấm là áp dụng ngay
+  pill('3M');
+  await sleep(650);
+  out.steps.pill3 = { x: xRange(), inputs: inputs(), active: activePills(), msg: msg() };
+  pill('1Y');
+  await sleep(650);
+  out.steps.pill1Y = { x: xRange(), inputs: inputs(), active: activePills() };
+
+  // (b) tự nhập khoảng + Áp dụng
+  setDate('vn-tb-from', '2024-01-01');
+  setDate('vn-tb-to', '2024-06-30');
+  D.getElementById('vn-tb-apply').click();
+  await sleep(650);
+  out.steps.typed = { x: xRange(), active: activePills(), msg: msg() };
+
+  // (3) đã chọn Từ ngày 01/01/2024 rồi bấm [3M] -> Đến = 01/04/2024, áp dụng ngay
+  pill('3M');
+  await sleep(650);
+  out.steps.startPlus3M = { x: xRange(), inputs: inputs(), active: activePills() };
+
+  // Từ ngày = mốc đầu kỳ -> tính lùi từ ngày mới nhất
+  setDate('vn-tb-from', out.min);
+  pill('6M');
+  await sleep(650);
+  out.steps.defaultStart6M = { x: xRange(), inputs: inputs() };
+
+  // Toàn bộ
+  pill('Toàn bộ');
+  await sleep(650);
+  out.steps.all = { x: xRange(), active: activePills(), msg: msg() };
+
+  // ngày ngược -> lỗi, không đổi khung
+  const before = xRange();
+  setDate('vn-tb-from', '2025-01-01');
+  setDate('vn-tb-to', '2020-01-01');
+  D.getElementById('vn-tb-apply').click();
   await sleep(500);
-  out.steps.span12 = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
+  out.steps.error = {
+    unchanged: JSON.stringify(xRange()) === JSON.stringify(before),
+    msg: msg(), isError: D.getElementById('vn-tb-msg').classList.contains('is-error'),
+  };
 
-  // đổi nhóm ngành -> giữ khoảng thời gian
+  // đổi nhóm ngành -> giữ khoảng
+  setDate('vn-tb-from', '2024-01-01');
+  setDate('vn-tb-to', '2024-12-31');
+  D.getElementById('vn-tb-apply').click();
+  await sleep(500);
+  const kept = xRange();
   const sel = D.getElementById('vn-group-select');
   sel.value = 'VN30'; sel.dispatchEvent(new w.Event('change'));
-  await sleep(1600);
-  out.steps.afterGroup = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
+  await sleep(1700);
+  out.steps.afterGroup = { kept: kept, now: xRange() };
 
-  // ngày ngược -> báo lỗi, không đổi khung
-  mode.value = 'range'; mode.dispatchEvent(new w.Event('change')); await sleep(300);
-  D.getElementById('vn-tb-from').value = '2025-01-01';
-  D.getElementById('vn-tb-to').value = '2020-01-01';
-  await apply();
-  out.steps.error = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
-
-  // xem toàn bộ
-  D.getElementById('vn-tb-reset').click(); await sleep(600);
-  out.steps.reset = { x: xRange(), msg: D.getElementById('vn-tb-msg').textContent };
-
-  // EN
-  D.getElementById('vn-lang-toggle').click(); await sleep(500);
+  // EN + dark
+  D.getElementById('vn-lang-toggle').click();
+  await sleep(500);
   out.steps.en = {
     title: D.getElementById('vn-tb-title').textContent,
+    from: D.getElementById('vn-tb-lbl-from').textContent,
     apply: D.getElementById('vn-tb-apply').textContent,
+    all: D.querySelector('.vn-pill[data-span="all"]').textContent,
+  };
+  D.getElementById('vn-theme-toggle').click();
+  await sleep(500);
+  out.steps.dark = {
+    pillsBg: w.getComputedStyle(D.getElementById('vn-tb-pills')).backgroundColor,
+    applyBg: w.getComputedStyle(D.getElementById('vn-tb-apply')).backgroundColor,
   };
   out.accessTime = D.getElementById('vn-access-time').textContent;
+  out.footerCentered = w.getComputedStyle(D.querySelector('.vn-footer')).textAlign;
 
   // tooltip vẫn chạy sau khi lọc
-  D.getElementById('vn-tb-from').value = '2024-01-01';
-  D.getElementById('vn-tb-to').value = '2024-12-31';
-  D.getElementById('vn-tb-apply').click(); await sleep(600);
-  const gd = D.querySelector('.js-plotly-plot');
-  await w.Plotly.Fx.hover(gd, [{ curveNumber: 0, pointNumber: 900 }]);
+  const tip = gd().querySelector('.hoverlayer');
+  await w.Plotly.Fx.hover(gd(), [{ curveNumber: 0, pointNumber: 900 }]);
   await sleep(450);
-  const tip = gd.querySelector('.hoverlayer .hovertext');
-  out.steps.tooltip = tip ? tip.textContent.replace(/\s+/g, ' ').trim() : '';
+  const h = gd().querySelector('.hoverlayer .hovertext');
+  out.steps.tooltip = h ? h.textContent.replace(/\s+/g, ' ').trim() : '';
 
   out.errors = errors;
   console.log(JSON.stringify(out));
@@ -251,55 +290,88 @@ def timebar():
     return _run_script(TIMEBAR_SCRIPT)
 
 
-def test_timebar_present_with_data_bounds(timebar):
+def test_timebar_in_unified_header_above_chart(timebar):
+    """Yêu cầu 1: bộ lọc thời gian nằm trong header điều khiển, TRÊN biểu đồ."""
     assert timebar["hasBar"]
-    assert timebar["min"] and timebar["max"] and timebar["min"] < timebar["max"]
+    assert timebar["barInsideHeader"], "phải nằm trong #vn-topbar"
+    assert timebar["barBeforeChart"], "phải nằm trước #main-content"
+    assert timebar["legacyModeSelectGone"], "dropdown chọn chế độ + nút Xem toàn bộ cũ phải bị bỏ"
 
 
-def test_timebar_from_to_range(timebar):
-    lo, hi = timebar["steps"]["range"]["x"]
-    assert lo >= timebar["min"], "ngày bắt đầu phải được kẹp trong dữ liệu"
-    assert hi == "2025-12-31"
-    assert "→" in timebar["steps"]["range"]["msg"]
+def test_timebar_controls_uniform_metrics(timebar):
+    """Yêu cầu 4: đồng bộ chiều cao 32px và cỡ chữ 13px."""
+    h = timebar["heights"]
+    assert h["select"] == "32px" and h["btn"] == "32px" and h["dateField"] == "32px"
+    assert h["fontBtn"] == "13px"
+    assert timebar["footerCentered"] == "center"
 
 
-def test_timebar_from_date_plus_n_months(timebar):
-    lo, hi = timebar["steps"]["span3"]["x"]
-    assert lo == "2024-01-15"
-    assert hi == "2024-04-15", f"+3 tháng phải đúng, đo được {hi}"
-    lo12, hi12 = timebar["steps"]["span12"]["x"]
-    assert hi12 == "2025-01-15", f"+12 tháng phải đúng, đo được {hi12}"
+def test_timebar_quick_pick_pills_apply_immediately(timebar):
+    """Yêu cầu 2c: bấm 1M/3M/... áp dụng ngay, pill active được tô sáng."""
+    p3 = timebar["steps"]["pill3"]
+    assert p3["active"] == ["3M"]
+    lo, hi = p3["x"]
+    assert hi == timebar["max"], "3M phải kết thúc ở ngày mới nhất của dữ liệu"
+    assert lo == timebar["steps"]["pill3"]["inputs"][0]
+    assert p3["inputs"] == p3["x"], "ô ngày phải cập nhật theo pill"
+    assert timebar["steps"]["pill1Y"]["active"] == ["1Y"]
+    assert timebar["steps"]["pill1Y"]["x"][1] == timebar["max"]
 
 
-def test_timebar_switches_fields_by_mode(timebar):
-    assert timebar["steps"]["spanDisplay"]["span"] != "none"
-    assert timebar["steps"]["spanDisplay"]["range"] == "none"
+def test_timebar_typed_range_applies(timebar):
+    t = timebar["steps"]["typed"]
+    assert t["x"] == ["2024-01-01", "2024-06-30"]
+    assert t["active"] == []
 
 
-def test_timebar_range_survives_group_switch(timebar):
-    assert timebar["steps"]["afterGroup"]["x"] == timebar["steps"]["span12"]["x"],         "đổi nhóm ngành không được làm mất khoảng thời gian đã chọn"
+def test_timebar_start_date_plus_quick_pick(timebar):
+    """Yêu cầu 3: đã chọn Từ ngày 01/01/2024 + bấm [3M] -> Đến = 01/04/2024."""
+    st = timebar["steps"]["startPlus3M"]
+    assert st["x"] == ["2024-01-01", "2024-04-01"], st
+    assert st["inputs"] == st["x"]
+    assert st["active"] == ["3M"]
+
+
+def test_timebar_default_start_counts_back_from_latest(timebar):
+    """Yêu cầu 3: Từ ngày ở mặc định đầu kỳ -> tính lùi N tháng từ ngày mới nhất."""
+    d = timebar["steps"]["defaultStart6M"]
+    assert d["x"][1] == timebar["max"], d
+    assert d["x"][0] > timebar["min"], d
+
+
+def test_timebar_show_all_pill(timebar):
+    a = timebar["steps"]["all"]
+    assert a["active"] == ["Toàn bộ"]
+    assert a["x"][0] <= timebar["min"] and a["x"][1] >= timebar["max"]
+    assert timebar["min"] in a["msg"].replace("/", "-") or "\u2192" in a["msg"]
 
 
 def test_timebar_rejects_reversed_dates(timebar):
-    assert timebar["steps"]["error"]["x"] == timebar["steps"]["afterGroup"]["x"]
-    assert "tr" in timebar["steps"]["error"]["msg"].lower()
+    e = timebar["steps"]["error"]
+    assert e["unchanged"], "ngày ngược không được đổi khung"
+    assert e["isError"], "phải hiện cảnh báo đỏ"
+    assert "tr" in e["msg"].lower()
 
 
-def test_timebar_reset_shows_all(timebar):
-    lo, hi = timebar["steps"]["reset"]["x"]
-    assert lo <= timebar["min"] and hi >= timebar["max"]
-    assert timebar["steps"]["reset"]["msg"] == ""
+def test_timebar_range_survives_group_switch(timebar):
+    g = timebar["steps"]["afterGroup"]
+    assert g["now"] == g["kept"], "đổi nhóm ngành phải giữ khoảng thời gian đã chọn"
 
 
-def test_timebar_translates_to_english(timebar):
-    assert "Time range" in timebar["steps"]["en"]["title"]
-    assert timebar["steps"]["en"]["apply"] == "Apply"
+def test_timebar_translates_and_themes(timebar):
+    en = timebar["steps"]["en"]
+    assert "Time range" in en["title"]
+    assert en["apply"] == "Apply" and en["all"] == "All"
+    assert en["from"].startswith("From")
+    dark = timebar["steps"]["dark"]
+    assert dark["pillsBg"] == "rgb(17, 24, 39)"
+    assert dark["applyBg"] != "rgb(37, 99, 235)"   # accent sáng hơn ở dark mode
 
 
 def test_tooltip_still_works_after_filtering(timebar):
     tip = timebar["steps"]["tooltip"]
-    assert tip and ("Vol" in tip), tip
-    assert ">" + " MA50" in tip or ">" + " MA200" in tip, tip
+    assert tip and "Vol" in tip, tip
+    assert ("MA50" in tip) or ("MA200" in tip), tip
 
 
 def test_access_time_day_not_truncated(timebar):

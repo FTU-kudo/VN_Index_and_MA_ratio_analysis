@@ -12,8 +12,8 @@ Features:
        - Light / Dark mode toggle
        - Language toggle: Tiếng Việt (mặc định) / English
        - User access time (UTC+7, computed in browser via JavaScript)
-  ③ Time-range task bar (dưới biểu đồ): "từ ngày → đến ngày" hoặc
-     "từ ngày + xem trong N tháng" (1M/3M/6M/12M/24M/60M) + nút Xem toàn bộ
+  ③ Unified control header, hàng 2: bộ lọc thời gian kiểu dashboard
+     — pills 1M/3M/6M/1Y/3Y/Toàn bộ + ô Từ ngày/Đến ngày + Áp dụng
   ④ Footer: "📅 Data published at: ... (UTC+7) — © FTU-Kudo"
 
 Usage:
@@ -48,6 +48,10 @@ STYLE_BLOCK = """\
     --text-footer: #888888;
     --control-bg: #ffffff;
     --control-border: #cccccc;
+    --seg-bg: #eef1f5;
+    --seg-hover: #e2e7ee;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
   }
   body.dark-mode {
     --bg-page: #111827;
@@ -59,6 +63,10 @@ STYLE_BLOCK = """\
     --text-footer: #9ca3af;
     --control-bg: #374151;
     --control-border: #4b5563;
+    --seg-bg: #111827;
+    --seg-hover: #273244;
+    --accent: #3b82f6;
+    --accent-hover: #60a5fa;
   }
   * { box-sizing: border-box; }
   /* Khoá trục ngang: không cho trang rộng hơn viewport (nguyên nhân "thu nhỏ toàn trang"). */
@@ -109,27 +117,76 @@ STYLE_BLOCK = """\
     max-width: 100%;
   }
   body.dark-mode .vn-input { color-scheme: dark; }
-  /* ── Thanh chọn khoảng thời gian (dưới biểu đồ, trên footer) ─────────────────── */
-  #vn-timebar {
-    flex-shrink: 0;
+  /* ── Unified control header: hàng 1 (chọn nhóm/MA + trạng thái), hàng 2 (thời gian) ── */
+  #vn-topbar { flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 16px 9px; }
+  .vn-topbar-row {
     display: flex; justify-content: space-between; align-items: center;
-    flex-wrap: wrap; gap: 8px 16px;
-    padding: 8px 16px; background: var(--bg-bar);
-    border-top: 1px solid var(--border-color);
-    font-size: 13.5px;
+    flex-wrap: wrap; gap: 8px 16px; min-width: 0;
   }
-  #vn-timebar .vn-tb-fields {
-    display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0;
+  /* Chiều cao + cỡ chữ đồng bộ cho MỌI control (select / button / input ngày). */
+  .vn-select, .vn-btn, .vn-input { height: 32px; font-size: 13px; }
+  .vn-btn { display: inline-flex; align-items: center; justify-content: center; }
+  #vn-timebar {
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px 12px;
+    padding-top: 8px; border-top: 1px solid var(--border-color);
+    font-size: 13px; min-width: 0;
   }
-  /* Chỉ hiện nhóm input của chế độ đang chọn */
-  #vn-timebar[data-mode="range"] .vn-tb-when-span,
-  #vn-timebar[data-mode="span"] .vn-tb-when-range { display: none; }
+  .vn-tb-main {
+    display: flex; align-items: center; gap: 8px 10px;
+    flex-wrap: wrap; min-width: 0;
+  }
+  .vn-tb-title {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 13px; font-weight: 600; color: var(--text-main); white-space: nowrap;
+  }
+  /* Nhóm nút chọn nhanh — segmented control giống TradingView */
+  .vn-pills {
+    display: inline-flex; align-items: center; gap: 2px; padding: 2px;
+    background: var(--seg-bg); border: 1px solid var(--control-border);
+    border-radius: 8px; height: 32px;
+  }
+  .vn-pill {
+    height: 26px; padding: 0 10px; border: 0; border-radius: 6px;
+    background: transparent; color: var(--text-muted);
+    font-family: inherit; font-size: 12.5px; font-weight: 600;
+    line-height: 1; cursor: pointer; white-space: nowrap;
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+  }
+  .vn-pill:hover { background: var(--seg-hover); color: var(--text-main); }
+  .vn-pill.is-active {
+    background: var(--control-bg); color: var(--accent);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+  }
+  .vn-pill:focus-visible, .vn-btn:focus-visible, .vn-input:focus-visible,
+  .vn-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+  /* Ô ngày: khung bo tròn chứa nhãn nhỏ + input date không viền bên trong */
+  .vn-date-field {
+    display: inline-flex; align-items: center; gap: 6px; height: 32px;
+    padding: 0 8px; border: 1px solid var(--control-border);
+    border-radius: 8px; background: var(--control-bg);
+    font-size: 13px; white-space: nowrap;
+  }
+  .vn-date-field > span { color: var(--text-muted); font-size: 12.5px; }
+  .vn-date-field input[type="date"] {
+    height: 28px; padding: 0; border: 0; background: transparent;
+    color: var(--text-main); font-family: inherit; font-size: 13px;
+    width: 122px; max-width: 100%; cursor: pointer;
+  }
+  .vn-date-field input[type="date"]::-webkit-calendar-picker-indicator {
+    cursor: pointer; opacity: 0.65;
+  }
+  body.dark-mode .vn-date-field input[type="date"] { color-scheme: dark; }
+  body.dark-mode .vn-date-field input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+  }
   .vn-btn-primary {
-    background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600;
+    background: var(--accent); border-color: var(--accent);
+    color: #ffffff; font-weight: 600;
   }
-  .vn-btn-primary:hover { opacity: 0.9; }
-  body.dark-mode .vn-btn-primary { background: #3b82f6; border-color: #3b82f6; }
-  #vn-tb-msg { font-size: 12.5px; }
+  .vn-btn-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); opacity: 1; }
+  #vn-tb-msg { font-size: 12.5px; color: var(--text-footer); white-space: nowrap; min-width: 0; }
+  #vn-tb-msg.is-error { color: #dc2626; font-weight: 600; }
   .vn-muted { color: var(--text-muted); font-size: 13px; }
   #main-content {
     flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%;
@@ -148,7 +205,7 @@ STYLE_BLOCK = """\
   }
   @media (max-width: 860px) {
     #vn-topbar { padding: 8px 12px; font-size: 13px; gap: 8px 12px; }
-    #vn-timebar { padding: 8px 12px; font-size: 13px; }
+    .vn-pill { padding: 0 8px; font-size: 12px; }
     .vn-select, .vn-btn { font-size: 13px; }
     .vn-ma-label { font-size: 13px; }
     #main-content { padding: 0; }
@@ -156,14 +213,49 @@ STYLE_BLOCK = """\
     #main-content .plotly-graph-div { height: clamp(520px, 70vh, 820px) !important; }
   }
   @media (max-width: 520px) {
-    .vn-info, .vn-muted { white-space: normal !important; }
+    .vn-info, .vn-muted, #vn-tb-msg { white-space: normal !important; }
     .vn-select { max-width: 100%; }
   }
 </style>
 """
 
+TIME_TOOLBAR = """\
+  <!-- Hàng 2: bộ lọc thời gian (pills + khoảng ngày + Áp dụng) -->
+  <div id="vn-timebar" class="vn-topbar-row" role="group" aria-labelledby="vn-tb-title">
+    <div class="vn-tb-main">
+      <span class="vn-tb-title" id="vn-tb-title">&#9201;&#65039; Kho&#7843;ng th&#7901;i gian</span>
+
+      <!-- a) Chọn nhanh: tính lùi N tháng từ ngày mới nhất của dữ liệu -->
+      <div class="vn-pills" id="vn-tb-pills" role="group">
+        <button type="button" class="vn-pill" data-span="1"  title="1 th&#225;ng">1M</button>
+        <button type="button" class="vn-pill" data-span="3"  title="3 th&#225;ng">3M</button>
+        <button type="button" class="vn-pill" data-span="6"  title="6 th&#225;ng">6M</button>
+        <button type="button" class="vn-pill" data-span="12" title="12 th&#225;ng">1Y</button>
+        <button type="button" class="vn-pill" data-span="36" title="36 th&#225;ng">3Y</button>
+        <button type="button" class="vn-pill" data-span="all">To&#224;n b&#7897;</button>
+      </div>
+
+      <!-- b) Cụm chọn ngày trực tiếp -->
+      <label class="vn-date-field" for="vn-tb-from">
+        <span id="vn-tb-lbl-from">T&#7915; ng&#224;y:</span>
+        <input type="date" id="vn-tb-from">
+      </label>
+      <label class="vn-date-field" for="vn-tb-to">
+        <span id="vn-tb-lbl-to">&#272;&#7871;n ng&#224;y:</span>
+        <input type="date" id="vn-tb-to">
+      </label>
+
+      <!-- c) Áp dụng: chỉ cần khi tự nhập ngày; bấm pill là áp dụng ngay -->
+      <button id="vn-tb-apply" class="vn-btn vn-btn-primary" type="button">&#193;p d&#7909;ng</button>
+    </div>
+
+    <div id="vn-tb-msg" role="status" aria-live="polite"></div>
+  </div>
+"""
+
 TOP_BAR = """\
 <div id="vn-topbar">
+ <div class="vn-topbar-row">
   <!-- Left: Sector/Index selector + MA checkboxes -->
   <div class="vn-ctrl-group">
     <label for="vn-group-select" class="vn-info" id="lbl-group">Nh&#243;m ng&#224;nh:</label>
@@ -205,47 +297,8 @@ TOP_BAR = """\
       &#128336;&nbsp;Accessed at:&nbsp;<strong><span id="vn-access-time">&#8211;</span></strong>
     </div>
   </div>
-</div>
-"""
-
-TIME_BAR = """\
-<div id="vn-timebar" data-mode="range">
-  <div class="vn-ctrl-group">
-    <span class="vn-info" id="vn-tb-title">&#9201;&#65039; Kho&#7843;ng th&#7901;i gian:</span>
-
-    <select id="vn-tb-mode" class="vn-select" style="max-width:min(42vw, 300px);"
-            title="Ch&#7885;n ki&#7875;u l&#7885;c th&#7901;i gian">
-      <option value="range">T&#7915; ng&#224;y &#8594; &#273;&#7871;n ng&#224;y</option>
-      <option value="span">T&#7915; ng&#224;y + xem trong N th&#225;ng</option>
-    </select>
-
-    <span class="vn-tb-fields vn-tb-when-range">
-      <label class="vn-muted" for="vn-tb-from" id="vn-tb-lbl-from">T&#7915; ng&#224;y</label>
-      <input type="date" id="vn-tb-from" class="vn-input">
-      <label class="vn-muted" for="vn-tb-to" id="vn-tb-lbl-to">&#273;&#7871;n ng&#224;y</label>
-      <input type="date" id="vn-tb-to" class="vn-input">
-    </span>
-
-    <span class="vn-tb-fields vn-tb-when-span">
-      <label class="vn-muted" for="vn-tb-start" id="vn-tb-lbl-start">T&#7915; ng&#224;y</label>
-      <input type="date" id="vn-tb-start" class="vn-input">
-      <label class="vn-muted" for="vn-tb-span" id="vn-tb-lbl-span">xem trong</label>
-      <select id="vn-tb-span" class="vn-select" style="max-width:none;">
-        <option value="1">1M (1 th&#225;ng)</option>
-        <option value="3" selected>3M (3 th&#225;ng)</option>
-        <option value="6">6M (6 th&#225;ng)</option>
-        <option value="12">1Y (12 th&#225;ng)</option>
-        <option value="24">2Y (24 th&#225;ng)</option>
-        <option value="60">5Y (60 th&#225;ng)</option>
-      </select>
-    </span>
-
-    <button id="vn-tb-apply" class="vn-btn vn-btn-primary" type="button">&#193;p d&#7909;ng</button>
-    <button id="vn-tb-reset" class="vn-btn" type="button">Xem to&#224;n b&#7897;</button>
-  </div>
-
-  <div class="vn-muted" id="vn-tb-msg"></div>
-</div>
+ </div>
+{TIME_TOOLBAR}</div>
 """
 
 BOTTOM_SNIPPET = """\
@@ -353,15 +406,11 @@ window.BREADTH_DATA = {groups_json};
       yRight: 'Tỷ lệ cổ phiếu > MA (%)',
       langBtn: '🌐 VI',
       hoverHint: 'Rê chuột để xem chỉ số + MA Ratio',
-      tbTitle: '⏱️ Khoảng thời gian:',
-      tbModeRange: 'Từ ngày → đến ngày',
-      tbModeSpan: 'Từ ngày + xem trong N tháng',
-      tbFrom: 'Từ ngày',
-      tbTo: 'đến ngày',
-      tbStart: 'Từ ngày',
-      tbSpan: 'xem trong',
+      tbTitle: '⏱️ Khoảng thời gian',
+      tbAll: 'Toàn bộ',
+      tbFrom: 'Từ ngày:',
+      tbTo: 'Đến ngày:',
       tbApply: 'Áp dụng',
-      tbReset: 'Xem toàn bộ',
       tbErrOrder: 'Ngày bắt đầu phải trước ngày kết thúc.',
       tbErrEmpty: 'Hãy chọn đủ ngày.',
       tbErrNoData: 'Khoảng này không có dữ liệu.',
@@ -376,15 +425,11 @@ window.BREADTH_DATA = {groups_json};
       yRight: 'Stocks above MA (%)',
       langBtn: '🌐 EN',
       hoverHint: 'Hover to see index + MA ratio',
-      tbTitle: '⏱️ Time range:',
-      tbModeRange: 'From date → to date',
-      tbModeSpan: 'From date + view next N months',
-      tbFrom: 'From',
-      tbTo: 'to',
-      tbStart: 'From',
-      tbSpan: 'view for',
+      tbTitle: '⏱️ Time range',
+      tbAll: 'All',
+      tbFrom: 'From:',
+      tbTo: 'To:',
       tbApply: 'Apply',
-      tbReset: 'Show all',
       tbErrOrder: 'Start date must be before end date.',
       tbErrEmpty: 'Please pick both dates.',
       tbErrNoData: 'No data in this range.',
@@ -687,13 +732,19 @@ window.BREADTH_DATA = {groups_json};
     reapplyTimeRange(gdiv);   /* giữ đúng khoảng thời gian người dùng đã chọn */
   }
 
-  /* ── Thanh khoảng thời gian: "từ ngày → đến ngày" và "từ ngày + N tháng" ──────
-     Không lọc/cắt dữ liệu: chỉ đặt `xaxis.range` (và mirror sang xaxis2 vì
-     `xaxis.matches: 'x2'`). Nhờ vậy zoom/pan bằng chuột và tooltip vẫn hoạt động,
-     đổi nhóm ngành cũng không làm mất khoảng đã chọn. */
+  /* ── Bộ lọc thời gian (hàng 2 của header điều khiển) ────────────────────────────
+     Một nguồn trạng thái duy nhất cho cả 3 cách thao tác:
+       • pills 1M / 3M / 6M / 1Y / 3Y / Toàn bộ  -> tính lùi N tháng tính từ ngày
+         MỚI NHẤT của dữ liệu, áp dụng NGAY (không cần bấm Áp dụng);
+       • tự nhập "Từ ngày" / "Đến ngày" -> bấm Áp dụng (hoặc Enter);
+       • đang có "Từ ngày" > mốc mặc định đầu kỳ + bấm 1 pill -> cộng N tháng vào
+         "Từ ngày" đó để điền "Đến ngày" (01/01/2020 + 3M -> 01/04/2020).
+     Không cắt dữ liệu: chỉ đặt `xaxis.range` (và mirror sang xaxis2 vì matches: 'x2')
+     nên zoom/pan bằng chuột + tooltip + đổi nhóm ngành vẫn hoạt động bình thường. */
   var DATA_START = null, DATA_END = null;
-  var currentRange = null;          /* {lo, hi} dạng chuỗi 'YYYY-MM-DD', null = toàn bộ */
-  var currentMode = 'range';
+  var currentRange = null;          /* {lo, hi} dạng 'YYYY-MM-DD', null = toàn bộ */
+  var activeSpan = null;            /* số tháng của pill đang bật, 'all' hoặc null */
+  var lastAutoFrom = null;          /* giá trị ô "Từ ngày" do CODE ghi ra (không phải người dùng) */
 
   /* '0' + 15 = '015' -> phải lấy 2 ký tự CUỐI ('15'); lấy 2 ký tự đầu sẽ ra '01' (bug). */
   function pad2(n) { return ('0' + n).slice(-2); }
@@ -708,7 +759,8 @@ window.BREADTH_DATA = {groups_json};
     return ny + '-' + pad2(nm + 1) + '-' + pad2(Math.min(d, last));
   }
 
-  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+  /* 'YYYY-MM-DD' - số tháng (dùng cho pills: lùi từ ngày mới nhất) */
+  function minusMonths(iso, months) { return addMonths(iso, -months); }
 
   /* Kẹp một ngày vào khoảng dữ liệu thật -> không bao giờ ra khung trống. */
   function clampDate(iso) {
@@ -725,57 +777,64 @@ window.BREADTH_DATA = {groups_json};
     DATA_END = d[d.length - 1];
   }
 
+  function fmtVN(iso) {
+    var p = iso.split('-');
+    return p[2] + '/' + p[1] + '/' + p[0];
+  }
+
+  function setMsg(text, isError) {
+    var el = document.getElementById('vn-tb-msg');
+    if (!el) return;
+    el.textContent = text || '';
+    el.classList.toggle('is-error', !!isError);
+  }
+
+  /* Nhãn VI/EN cho toolbar thời gian (gọi lại mỗi lần đổi ngôn ngữ). */
   function syncTimebarUI() {
     var t = I18N[currentLang] || I18N.vi;
-    var bar = document.getElementById('vn-timebar');
-    if (!bar) return;
-    bar.setAttribute('data-mode', currentMode);
-
     var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
     set('vn-tb-title', t.tbTitle);
     set('vn-tb-lbl-from', t.tbFrom);
     set('vn-tb-lbl-to', t.tbTo);
-    set('vn-tb-lbl-start', t.tbStart);
-    set('vn-tb-lbl-span', t.tbSpan);
     set('vn-tb-apply', t.tbApply);
-    set('vn-tb-reset', t.tbReset);
 
-    var modeSel = document.getElementById('vn-tb-mode');
-    if (modeSel) {
-      modeSel.options[0].textContent = t.tbModeRange;
-      modeSel.options[1].textContent = t.tbModeSpan;
-      modeSel.value = currentMode;
-    }
-    ['vn-tb-from', 'vn-tb-to', 'vn-tb-start'].forEach(function (id) {
+    var allBtn = document.querySelector('#vn-tb-pills .vn-pill[data-span="all"]');
+    if (allBtn && t.tbAll) allBtn.textContent = t.tbAll;
+
+    ['vn-tb-from', 'vn-tb-to'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       if (DATA_START) el.min = DATA_START;
       if (DATA_END) el.max = DATA_END;
     });
+    syncPills();
     showRangeMsg();
   }
 
-  function showRangeMsg(override) {
-    var el = document.getElementById('vn-tb-msg');
-    if (!el) return;
+  /* Tô sáng pill đang có hiệu lực (null = không pill nào). */
+  function syncPills() {
+    var pills = document.querySelectorAll('#vn-tb-pills .vn-pill');
+    for (var i = 0; i < pills.length; i++) {
+      var v = pills[i].getAttribute('data-span');
+      var on = (activeSpan !== null) && (v === String(activeSpan));
+      pills[i].classList.toggle('is-active', on);
+      pills[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+
+  function showRangeMsg(override, isError) {
+    if (override || isError) { setMsg(override, isError); return; }
     var t = I18N[currentLang] || I18N.vi;
-    var err = el.getAttribute('data-err');
-    if (err) { el.style.color = '#dc2626'; el.textContent = override || err; return; }
-    el.style.color = '';
-    if (override) { el.textContent = override; return; }
-    if (!currentRange) { el.textContent = ''; return; }
-    var fmt = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
-    el.textContent = t.tbShowing + ' ' + fmt(currentRange.lo) + ' → ' + fmt(currentRange.hi);
+    var r = currentRange;
+    if (!r) {
+      /* "Toàn bộ": vẫn hiện khoảng dữ liệu để chỗ bên phải không bị trống. */
+      if (!DATA_START || !DATA_END) { setMsg(''); return; }
+      r = { lo: DATA_START, hi: DATA_END };
+    }
+    setMsg(t.tbShowing + ' ' + fmtVN(r.lo) + ' → ' + fmtVN(r.hi));
   }
 
-  function timebarError(msg) {
-    var el = document.getElementById('vn-tb-msg');
-    if (!el) return;
-    el.setAttribute('data-err', msg || '');
-    showRangeMsg(msg);
-  }
-
-  /* Đặt khoảng thời gian lên trục X. lo/hi = null -> xem toàn bộ. */
+  /* Đặt khoảng thời gian lên trục X. lo/hi = null -> xem toàn bộ dữ liệu. */
   function applyTimeRange(gdiv, lo, hi) {
     if (!gdiv) return;
     initDataBounds();
@@ -797,21 +856,15 @@ window.BREADTH_DATA = {groups_json};
     showRangeMsg();
   }
 
-  function readTimebar() {
-    var t = I18N[currentLang] || I18N.vi;
-    if (currentMode === 'span') {
-      var start = document.getElementById('vn-tb-start').value;
-      var months = parseInt(document.getElementById('vn-tb-span').value, 10) || 3;
-      if (!start) { timebarError(t.tbErrEmpty); return null; }
-      var lo = clampDate(start);
-      var hi = clampDate(addMonths(lo, months));
-      return { lo: lo, hi: hi };
-    }
-    var from = document.getElementById('vn-tb-from').value;
-    var to = document.getElementById('vn-tb-to').value;
-    if (!from || !to) { timebarError(t.tbErrEmpty); return null; }
-    if (from > to) { timebarError(t.tbErrOrder); return null; }
-    return { lo: clampDate(from), hi: clampDate(to) };
+  /* Điền 2 ô ngày theo khoảng đang xem. force=true -> ghi đè cả khi đã có giá trị. */
+  function fillDateInputs(gdiv, force) {
+    initDataBounds();
+    if (!DATA_START) return;
+    var r = currentRange || rangeFromAxis(gdiv) || { lo: DATA_START, hi: DATA_END };
+    var from = document.getElementById('vn-tb-from');
+    var to = document.getElementById('vn-tb-to');
+    if (from && (force || !from.value)) { from.value = clampDate(r.lo); lastAutoFrom = from.value; }
+    if (to && (force || !to.value)) to.value = clampDate(r.hi);
   }
 
   /* Đảo ngược range hiện tại của Plotly -> điền lại ô ngày, để bấm "Áp dụng" lần nữa
@@ -826,16 +879,78 @@ window.BREADTH_DATA = {groups_json};
     return { lo: toIso(ax.range[0]), hi: toIso(ax.range[1]) };
   }
 
-  function fillDateInputs(gdiv) {
-    initDataBounds();
-    if (!DATA_START) return;
-    var r = currentRange || rangeFromAxis(gdiv) || { lo: DATA_START, hi: DATA_END };
+  /* Áp dụng khoảng người dùng tự nhập trong 2 ô ngày. */
+  function applyTypedRange(gdiv) {
+    var t = I18N[currentLang] || I18N.vi;
     var from = document.getElementById('vn-tb-from');
     var to = document.getElementById('vn-tb-to');
-    var start = document.getElementById('vn-tb-start');
-    if (from && !from.value) from.value = clampDate(r.lo);
-    if (to && !to.value) to.value = clampDate(r.hi);
-    if (start && !start.value) start.value = clampDate(r.lo);
+    var lo = from ? from.value : '';
+    var hi = to ? to.value : '';
+    if (!lo || !hi) { showRangeMsg(t.tbErrEmpty, true); return false; }
+    if (lo > hi) { showRangeMsg(t.tbErrOrder, true); return false; }
+    lo = clampDate(lo);
+    hi = clampDate(hi);
+    /* Tự nhập tay: pill vẫn được tô sáng nếu khoảng nhập TRÙNG đúng khoảng của pill đó. */
+    activeSpan = matchSpan(lo, hi);
+    syncPills();
+    if (from) from.value = lo;
+    if (to) to.value = hi;
+    applyTimeRange(gdiv, lo, hi);
+    return true;
+  }
+
+  /* Khoảng (lo, hi) có trùng đúng khoảng của một pill không -> để tô sáng lại. */
+  function matchSpan(lo, hi) {
+    if (!DATA_START) return null;
+    if (lo === DATA_START && hi === DATA_END) return 'all';
+    var spans = [1, 3, 6, 12, 36];
+    for (var i = 0; i < spans.length; i++) {
+      if (addMonths(lo, spans[i]) === hi) return spans[i];
+    }
+    return null;
+  }
+
+  /* Bấm pill nhanh: N tháng -> tính lùi từ ngày mới nhất; 'all' -> xem toàn bộ. */
+  function applySpanPill(gdiv, span) {
+    initDataBounds();
+    applyTimeRange(gdiv, null, null);       /* xoá cảnh báo cũ + reset khung */
+    if (!DATA_START) return;
+
+    if (span === 'all') {
+      activeSpan = 'all';
+      fillDateInputs(gdiv, true);
+      showRangeMsg();
+      syncPills();
+      return;
+    }
+
+    var months = parseInt(span, 10) || 3;
+
+    /* Điều kiện 3 trong yêu cầu: người dùng đã chọn RIÊNG một "Từ ngày" cụ thể
+       (khác mốc đầu kỳ) -> cộng N tháng vào chính ngày đó thay vì tính lùi từ cuối kỳ.
+       Điều kiện này tính lại mỗi lần bấm pill vì afterApplying ta reset ô ngày. */
+    var fromEl = document.getElementById('vn-tb-from');
+    var typedFrom = fromEl ? fromEl.value : '';
+    /* "Tự chọn" = khác mốc đầu kỳ VÀ khác giá trị do code vừa điền (kể cả khi người
+       dùng chọn một ngày TRƯỚC vùng dữ liệu, vd 01/01/2020). */
+    var userPickedStart = !!typedFrom && !!DATA_START &&
+      typedFrom !== DATA_START && typedFrom !== lastAutoFrom;
+
+    var lo, hi;
+    if (userPickedStart) {
+      /* Cộng N tháng vào "Từ ngày" người dùng chọn, rồi mới kẹp vào dữ liệu; kẹp xong
+         nếu khoảng bị rỗng (mốc nằm trước vùng dữ liệu) thì tính N tháng từ mốc đã kẹp. */
+      lo = clampDate(typedFrom);
+      hi = clampDate(addMonths(typedFrom, months));
+      if (hi <= lo) hi = clampDate(addMonths(lo, months));
+    } else {
+      hi = DATA_END;
+      lo = clampDate(minusMonths(DATA_END, months));
+    }
+    activeSpan = months;
+    applyTimeRange(gdiv, lo, hi);
+    fillDateInputs(gdiv, true);
+    syncPills();
   }
 
   /* Sau khi đổi nhóm ngành: Plotly.react dựng lại trục X theo dữ liệu mới, nên phải
@@ -988,73 +1103,40 @@ window.BREADTH_DATA = {groups_json};
     });
   }
 
-  /* ── Sự kiện thanh khoảng thời gian ─────────────────────────────────────────── */
+  /* ── Sự kiện bộ lọc thời gian ────────────────────────────────────────────────── */
   function bindTimebar(gdiv) {
-    var bar = document.getElementById('vn-timebar');
-    if (!bar) return;
+    if (!document.getElementById('vn-timebar')) return;
     initDataBounds();
     syncTimebarUI();
-    fillDateInputs(gdiv);
+    fillDateInputs(gdiv, false);
     showRangeMsg();
 
-    var modeSel = document.getElementById('vn-tb-mode');
-    if (modeSel) {
-      modeSel.addEventListener('change', function () {
-        currentMode = modeSel.value;
-        timebarError('');                 /* đổi kiểu lọc -> xoá cảnh báo cũ */
-        syncTimebarUI();
-        fillDateInputs(gdiv);
-      });
+    /* a) Pills: áp dụng NGAY, không cần bấm Áp dụng */
+    var pills = document.querySelectorAll('#vn-tb-pills .vn-pill');
+    for (var i = 0; i < pills.length; i++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          applySpanPill(gdiv, btn.getAttribute('data-span'));
+        });
+      })(pills[i]);
     }
 
+    /* b) Tự nhập ngày -> nút Áp dụng / Enter */
     var apply = document.getElementById('vn-tb-apply');
     if (apply) {
-      apply.addEventListener('click', function () {
-        timebarError('');
-        var r = readTimebar();
-        if (!r) return;
-        applyTimeRange(gdiv, r.lo, r.hi);
-      });
+      apply.addEventListener('click', function () { applyTypedRange(gdiv); });
     }
-
-    /* Enter trong ô ngày = bấm Áp dụng (thao tác nhanh hơn) */
-    ['vn-tb-from', 'vn-tb-to', 'vn-tb-start'].forEach(function (id) {
+    ['vn-tb-from', 'vn-tb-to'].forEach(function (id) {
       var el = document.getElementById(id);
       if (!el) return;
       el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          timebarError('');
-          var r = readTimebar();
-          if (r) applyTimeRange(gdiv, r.lo, r.hi);
-        }
+        if (e.key === 'Enter') { e.preventDefault(); applyTypedRange(gdiv); }
+      });
+      el.addEventListener('change', function () {
+        /* Khoảng vừa bị sửa tay -> pill đang bật không còn khớp nữa, bỏ tô sáng. */
+        if (activeSpan !== null) { activeSpan = null; syncPills(); }
       });
     });
-
-    var spanSel = document.getElementById('vn-tb-span');
-    if (spanSel) {
-      spanSel.addEventListener('change', function () {
-        /* Đang ở chế độ "từ ngày + N tháng" thì đổi N là áp dụng luôn */
-        if (currentMode !== 'span') return;
-        timebarError('');
-        var r = readTimebar();
-        if (r) applyTimeRange(gdiv, r.lo, r.hi);
-      });
-    }
-
-    var reset = document.getElementById('vn-tb-reset');
-    if (reset) {
-      reset.addEventListener('click', function () {
-        timebarError('');
-        applyTimeRange(gdiv, null, null);
-        var from = document.getElementById('vn-tb-from');
-        var to = document.getElementById('vn-tb-to');
-        var start = document.getElementById('vn-tb-start');
-        if (from) from.value = DATA_START || '';
-        if (to) to.value = DATA_END || '';
-        if (start) start.value = DATA_START || '';
-      });
-    }
   }
 
   var tries = 0;
@@ -1206,8 +1288,9 @@ def main():
     html = ensure_head_meta(html)
     html = html.replace("</head>", f"{STYLE_BLOCK}\n</head>", 1)
 
-    # 2. Wrap chart inside #main-content and inject TOP_BAR
-    html = re.sub(r"(<body[^>]*>)", lambda m: f"{m.group(1)}\n{TOP_BAR}\n<div id=\"main-content\">", html, count=1)
+    # 2. Wrap chart inside #main-content and inject TOP_BAR (header hợp nhất: nhóm/MA + thời gian)
+    top_bar = TOP_BAR.replace("{TIME_TOOLBAR}", TIME_TOOLBAR)
+    html = re.sub(r"(<body[^>]*>)", lambda m: f"{m.group(1)}\n{top_bar}\n<div id=\"main-content\">", html, count=1)
 
     # 3. Load groups JSON if available
     if not GROUPS_JSON.exists():
@@ -1224,8 +1307,7 @@ def main():
         .replace("{groups_json}", groups_json_str)
     )
 
-    # 3b. Thanh chọn khoảng thời gian: nằm dưới biểu đồ, trên footer
-    html = re.sub(r"</body>", lambda _: f"</div>\n{TIME_BAR}\n{bottom}\n</body>", html, count=1)
+    html = re.sub(r"</body>", lambda _: f"</div>\n{bottom}\n</body>", html, count=1)
 
     # 4. Chuẩn hoá doctype (trang thiếu doctype -> trình duyệt ở quirks mode)
     html = ensure_doctype(html)
