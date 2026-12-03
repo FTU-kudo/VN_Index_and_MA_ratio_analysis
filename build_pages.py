@@ -518,7 +518,7 @@ window.BREADTH_DATA = {groups_json};
       'yaxis.tickfont.size': 12,
       'yaxis2.tickfont.size': 12,
       /* Bỏ logo Plotly ở góc biểu đồ cho gọn (nút zoom/về mặc định vẫn giữ). */
-      'modebar.remove': ['logo']
+      'modebar.remove': ['logo'],
     });
     tagTraces(gdiv);
     restyleTraces(gdiv);
