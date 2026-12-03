@@ -2,6 +2,45 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.7.0] - 03/12/2026 — Nâng cấp toàn diện Dark Mode + đồng bộ Design Tokens
+
+### 🌙 Dark Mode Plotly (không còn nền trắng lạc lõng)
+`applyLayout()` nay relayout toàn bộ theo bảng màu `THEME` mỗi khi đổi Light/Dark:
+
+- `paper_bgcolor` / `plot_bgcolor`: light `#ffffff`, dark `#0f172a` (đồng bộ nền trang).
+- Legend: dark `bgcolor #1e293b`, `bordercolor #334155`, `font.color #e2e8f0`
+  (trước đây giữ `rgba(255,255,255,0.85)` của bản light nên hiện hộp trắng trên nền tối).
+- Lưới: dark `rgba(148, 163, 184, 0.12)` cho `xaxis`, `xaxis2`, `yaxis2` (và `yaxis3` nếu có tầng khối ngoại).
+- Chữ trục/tiêu đề: dark `#cbd5e1` (tick + axis title), tiêu đề `#f8fafc`; viền trục `#334155`.
+- Tooltip hover: `hoverlabel.bgcolor #1e293b`, viền `#334155`, chữ `#f8fafc`.
+- Đường VN-Index: light `#7c3aed`, dark `#c084fc` (tím sáng, nổi trên nền slate);
+  đổi nhóm ngành vẫn giữ màu theo theme hiện tại.
+- Tooltip O/H/L/Vol theo theme: dark `O #60a5fa · H #4ade80 · L #f87171 · Vol #c084fc`
+  (light giữ `O #2563eb · H #16a34a · L #dc2626 · Vol #7c3aed`); đổi theme tự dựng lại hovertemplate.
+- Thanh trạng thái: dark `#4ade80` (tăng) / `#f87171` (giảm) / `#cbd5e1` (không đổi, ngày),
+  cảnh báo `#fbbf24`; light giữ `#16a34a` / `#dc2626` / `#555555`.
+
+### 🎨 Design Tokens (CSS Variables)
+Thêm `--bg-main`, `--bg-card`, `--bg-input`, `--text-primary` (giữ alias cũ `--bg-page`,
+`--bg-bar`, `--text-main` để tương thích) và dùng cho nền trang, header, footer, dropdown,
+ô ngày, nút bấm. Dark theo slate: `--bg-main #0f172a`, `--bg-card/--bg-input #1e293b`,
+`--border-color #334155`, `--text-primary #f8fafc`, `--text-muted #cbd5e1`,
+`--text-footer #94a3b8`. Mọi control cao **32px**, bo góc **6px** (pills + date field
+đổi từ 8px → 6px cho đồng nhất).
+
+### ⏱️ Bộ lọc thời gian (giữ nguyên từ [1.6.0])
+Vẫn nằm ở hàng 2 của header điều khiển trên cùng (không còn thanh dưới đáy):
+pills `1M/3M/6M/1Y/3Y/Toàn bộ` áp dụng ngay, ô `Từ ngày`/`Đến ngày` + `Áp dụng`,
+logic “Từ ngày tự chọn + pill N → Đến = Từ + N tháng”, mặc định lùi từ ngày mới nhất.
+Đã kiểm chứng lại cùng Dark Mode (đổi nhóm trong dark vẫn giữ khoảng + legend tối).
+
+### 🧪 Test
+- Pipeline: +2 test (design tokens 2 theme, Plotly relayout keys + palette dark).
+- E2E: snapshot Dark Mode trong jsdom (paper/plot `#0f172a`, legend `#1e293b/#334155/#e2e8f0`,
+  grid `rgba(148,163,184,0.12)`, tick `#cbd5e1`, title `#f8fafc`, index line `#c084fc`,
+  body/topbar/date bg theo token, radius 6px).
+- Tổng: **181 passed**.
+
 ## [1.6.0] - 01/12/2026 — Thiết kế lại bộ lọc thời gian: Unified Control Header
 
 ### 🎨 Giao diện mới

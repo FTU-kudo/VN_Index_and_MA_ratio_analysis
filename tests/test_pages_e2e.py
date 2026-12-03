@@ -249,10 +249,29 @@ setTimeout(async () => {
     all: D.querySelector('.vn-pill[data-span="all"]').textContent,
   };
   D.getElementById('vn-theme-toggle').click();
-  await sleep(500);
+  await sleep(700);
+  const L = gd().layout;
+  const idxTrace = (gd().data || []).find((t) => /Pts|Điểm/.test(t.name || ''));
   out.steps.dark = {
     pillsBg: w.getComputedStyle(D.getElementById('vn-tb-pills')).backgroundColor,
     applyBg: w.getComputedStyle(D.getElementById('vn-tb-apply')).backgroundColor,
+    bodyBg: w.getComputedStyle(D.body).backgroundColor,
+    topbarBg: w.getComputedStyle(D.getElementById('vn-topbar')).backgroundColor,
+    dateBg: w.getComputedStyle(D.querySelector('.vn-date-field')).backgroundColor,
+    dateRadius: w.getComputedStyle(D.querySelector('.vn-date-field')).borderRadius,
+    pillsRadius: w.getComputedStyle(D.getElementById('vn-tb-pills')).borderRadius,
+    paper: L.paper_bgcolor, plot: L.plot_bgcolor,
+    legendBg: L.legend && L.legend.bgcolor,
+    legendBorder: L.legend && L.legend.bordercolor,
+    legendFont: L.legend && L.legend.font && L.legend.font.color,
+    xGrid: L.xaxis && L.xaxis.gridcolor,
+    y2Grid: L.yaxis2 && L.yaxis2.gridcolor,
+    xTick: L.xaxis && L.xaxis.tickfont && L.xaxis.tickfont.color,
+    yTick: L.yaxis && L.yaxis.tickfont && L.yaxis.tickfont.color,
+    titleColor: L.title && L.title.font && L.title.font.color,
+    hoverBg: L.hoverlabel && L.hoverlabel.bgcolor,
+    indexLine: idxTrace && idxTrace.line && idxTrace.line.color,
+    indexInfoHtml: D.getElementById('vn-index-info').innerHTML,
   };
   out.accessTime = D.getElementById('vn-access-time').textContent;
   out.footerCentered = w.getComputedStyle(D.querySelector('.vn-footer')).textAlign;
@@ -364,8 +383,31 @@ def test_timebar_translates_and_themes(timebar):
     assert en["apply"] == "Apply" and en["all"] == "All"
     assert en["from"].startswith("From")
     dark = timebar["steps"]["dark"]
-    assert dark["pillsBg"] == "rgb(17, 24, 39)"
+    assert dark["pillsBg"] == "rgb(15, 23, 42)"     # --seg-bg dark #0f172a
     assert dark["applyBg"] != "rgb(37, 99, 235)"   # accent sáng hơn ở dark mode
+    assert dark["bodyBg"] == "rgb(15, 23, 42)"     # --bg-main #0f172a
+    assert dark["topbarBg"] == "rgb(30, 41, 59)"   # --bg-card #1e293b
+    assert dark["dateBg"] == "rgb(30, 41, 59)"     # --bg-input #1e293b
+    assert dark["dateRadius"] == "6px" and dark["pillsRadius"] == "6px"
+
+
+def test_dark_mode_plotly_layout_has_no_white_strays(timebar):
+    """Dark Mode: Plotly nền/legend/lưới/chữ + đường chỉ số phải theo slate, không nền trắng."""
+    dark = timebar["steps"]["dark"]
+    assert dark["paper"] == "#0f172a" and dark["plot"] == "#0f172a"
+    assert dark["legendBg"] == "#1e293b", dark
+    assert dark["legendBorder"] == "#334155"
+    assert dark["legendFont"] == "#e2e8f0"
+    assert dark["xGrid"] == "rgba(148, 163, 184, 0.12)"
+    assert dark["y2Grid"] == "rgba(148, 163, 184, 0.12)"
+    assert dark["xTick"] == "#cbd5e1" and dark["yTick"] == "#cbd5e1"
+    assert dark["titleColor"] == "#f8fafc"
+    assert dark["hoverBg"] == "#1e293b"
+    assert dark["indexLine"] == "#c084fc", "đường VN-Index dark phải tím sáng"
+    # trạng thái: đỏ sáng #f87171 / xanh lá #4ade80 / xám #cbd5e1 (không dùng màu light)
+    html = dark["indexInfoHtml"]
+    assert "#f87171" in html or "#4ade80" in html, html
+    assert "#cbd5e1" in html, html
 
 
 def test_tooltip_still_works_after_filtering(timebar):
