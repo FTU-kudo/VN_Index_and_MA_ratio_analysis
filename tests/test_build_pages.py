@@ -167,11 +167,12 @@ def test_topbar_uses_flex_wrap_and_short_labels():
     assert "vn-ma-label" in tb, "checkbox MA nên dùng class thay vì inline style"
 
 
-def test_default_visible_ma_is_20_and_50_only():
+def test_default_visible_ma_is_50_and_200():
+    """Mặc định trên biểu đồ: chỉ bật > MA50 và > MA200 (yêu cầu 1.4.0)."""
     tb = build_pages.TOP_BAR
     for cb_id, should_be_checked in (
-        ("cb-ma10", False), ("cb-ma20", True),
-        ("cb-ma50", True), ("cb-ma200", False),
+        ("cb-ma10", False), ("cb-ma20", False),
+        ("cb-ma50", True), ("cb-ma200", True),
     ):
         seg = tb[tb.index(f'id="{cb_id}"'):]
         seg = seg[: seg.index(">")]
@@ -198,9 +199,9 @@ def test_legend_and_tick_fonts_at_least_12px():
 def test_short_legend_labels_and_line_widths():
     js = build_pages.BOTTOM_SNIPPET
     assert "var SHORT_NAMES" in js
-    assert "ma: function (k) { return k + ' (%)'; }" in js
-    assert "index: 2.5" in js     # VN-Index đậm
-    assert "ma: 1.4" in js        # MA mảnh
+    assert "'> ' + k + ' (%)'" in js      # nhãn "> MA20 (%)"
+    assert "index: 2.5" in js             # đường chỉ số đậm
+    assert "ma: 1.6" in js                # đường MA mảnh
 
 
 def test_docs_index_is_responsive():
