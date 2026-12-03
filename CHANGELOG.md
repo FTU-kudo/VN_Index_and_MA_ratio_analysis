@@ -2,6 +2,58 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.0] - 03/12/2026 — Biểu đồ 2 tầng, hết giật khi đổi nhóm ngành, breadth chính xác hơn
+
+### 📊 Tách biểu đồ thành 2 tầng (dùng chung trục X)
+- `plot_market_breadth()` dựng `make_subplots(rows=2, shared_xaxes=True, row_heights=[0.60, 0.40])`:
+  - **Tầng 1 (60%)**: chỉ đường chỉ số của nhóm (VN-Index, VNDIAMOND, VNREAL…) + điểm Tín hiệu Mua/Bán.
+  - **Tầng 2 (40%)**: chỉ các đường `> MA10/20/50/200 (%)`, trục Y **cố định `range: [0, 100]`**,
+    kèm 3 đường tham chiếu nét đứt mờ ở **20% / 50% / 80%** (`add_hline`, có nhãn ở mép phải).
+- Đường giá và đường breadth không còn chồng lên nhau; bỏ hoàn toàn `secondary_y` của panel breadth.
+- Nếu có dữ liệu khối ngoại: 3 tầng `[0.55, 0.30, 0.15]`.
+
+### 🐛 Sửa lỗi "giật / gai nhọn" khi đổi nhóm ngành
+- **Nguyên nhân gốc**: `process_data()` dùng `.fillna(0.0)` cho `pct_MA*`. Ở nhóm mới thành lập
+  (VNDIAMOND, VNIT…) hoặc phiên mà vài mã chưa đủ 200 phiên, tỷ lệ bị gán **0%** → biểu đồ vẽ
+  gai nhọn 0%↔100% và co giãn trục Y loạn xạ.
+- Nay trả **`NaN`** (JSON `null`) và đặt `connectgaps: false` → Plotly cắt khoảng trống, đường bắt
+  đầu đúng phiên có dữ liệu thật.
+- Thêm **ngưỡng mẫu tối thiểu** `min_valid_sample(n) = max(3, round(0.05 * n))`: phiên chỉ có 1-2 mã
+  hợp lệ không còn tạo 0%/100% giả.
+- `build_pages.py` làm sạch dữ liệu (`null`/`undefined`/`NaN` → `null`) trước khi đẩy vào Plotly.
+- Đổi nhóm dùng **`Plotly.react()`** (không `restyle`/`relayout` từng lệnh) và **`uirevision: "breadth"`**
+  cố định → giữ nguyên mức zoom/pan, không nhấp nháy khung hình.
+- Sửa lỗi nhận dạng trace: `"Tín hiệu Mua (MA20>MA50…)"` từng bị nhận nhầm là đường MA50
+  (`roleOf()` nay xét tín hiệu Mua/Bán **trước** quy tắc MA). Lỗi này làm hỏng cả ẩn/hiện MA lẫn đổi nhóm.
+
+### 🏷️ Nhãn chuẩn thuật ngữ
+- Legend + tooltip: `> MA10 (%)`, `> MA20 (%)`, `> MA50 (%)`, `> MA200 (%)` (đúng nghĩa "% cổ phiếu
+  có giá đóng cửa lớn hơn MA"), tooltip dạng `> MA50  62.3%`.
+- Thanh công cụ: nhóm checkbox đổi thành **`Tỷ lệ > MA:`** với `> MA10`, `> MA20`, `> MA50`, `> MA200`
+  (bản EN: `Share > MA:`), có `title` giải thích khi rê chuột.
+- Trục Y tầng 2: `Tỷ lệ cổ phiếu > MA (%)` / `Stocks above MA (%)`.
+
+### ☑️ Checkbox ↔ biểu đồ
+- Tick/bỏ tick đặt trực tiếp `visible: true | "legendonly"` cho đúng trace.
+- Lựa chọn được **ghi nhớ trong `maVisible`** nên đổi sang nhóm ngành khác không bị reset.
+- Mặc định bật sẵn **`> MA50` và `> MA200`**; `> MA10`, `> MA20` để người dùng tự bật.
+- Bấm vào legend cũng đồng bộ ngược lại checkbox.
+
+### 🛠️ Dựng lại trang khi không có CSV cổ phiếu
+- File giá từng cổ phiếu (`*.csv`) bị gitignore nên không thể chạy `analysis.py --build` offline.
+  Thêm `scripts/rebuild_chart_from_groups.py`: dựng lại `output/market_breadth_chart.html` (2 tầng)
+  chỉ từ `output/breadth_groups.json` + `data/index_ohlcv.csv` (tái tạo cả tín hiệu Mua/Bán).
+- Workflow **Rebuild Pages (only HTML)** nay chạy script này trước `build_pages.py`, để lần rebuild
+  nào cũng ra đúng bố cục 2 tầng (nếu file nguồn còn 1 tầng, JS đặt `yaxis2.range = [0,100]`
+  sẽ làm hỏng trục giá của tầng trên).
+
+### ✅ Test
+- `tests/test_breadth_pipeline.py` (mới, 21 test): NaN thay vì 0, serialize `null`, ngưỡng mẫu tối
+  thiểu, cấu trúc 2 tầng (domain tách rời ~60/40, `xaxis.matches == "x2"`), `yaxis2.range [0,100]`,
+  3 đường tham chiếu ở đúng tầng breadth, `connectgaps`, `uirevision`, nhãn `> MA…`, mặc định
+  MA50/MA200, ghi nhớ trạng thái, và script dựng lại chart.
+- Tổng: **128 passed**.
+
 ## [1.3.0] - 03/12/2026 — Sửa lỗi UI/UX: responsive + legend đè nhãn trục X
 
 ### 🔧 Responsive / thu nhỏ trang

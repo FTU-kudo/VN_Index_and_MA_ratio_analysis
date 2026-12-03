@@ -27,6 +27,12 @@ jobs:
         with:
           python-version: '3.11'
 
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Rebuild chart from committed artifacts (2 tiers)
+        run: python scripts/rebuild_chart_from_groups.py
+
       - name: Run build_pages.py (tự dừng nếu thiếu output/breadth_groups.json)
         run: python build_pages.py
 

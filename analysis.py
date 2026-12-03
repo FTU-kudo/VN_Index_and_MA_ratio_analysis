@@ -242,11 +242,24 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
     return full_df
 
 
+# Tỷ lệ breadth chỉ có ý nghĩa khi mẫu đủ lớn. Với một phiên mà chỉ 1-2 mã có MA hợp lệ,
+# tỷ lệ 0% / 100% chỉ là nhiễu và tạo "gai nhọn" trên biểu đồ -> coi là thiếu dữ liệu (NaN).
+MIN_SAMPLE_RATIO = 0.05     # tối thiểu 5% số mã của nhóm ...
+MIN_SAMPLE_ABS = 3          # ... và không bao giờ dưới 3 mã
+
+
+def min_valid_sample(n_codes: int) -> int:
+    """Số mã tối thiểu phải có MA hợp lệ để một phiên được coi là có dữ liệu."""
+    return max(MIN_SAMPLE_ABS, int(round(MIN_SAMPLE_RATIO * max(int(n_codes), 0))))
+
+
 def process_data(full_df: pd.DataFrame) -> pd.DataFrame:
     """
     Tính toán các đường MA và Tỷ lệ Market Breadth.
     - Sắp xếp theo ['symbol', 'time'] trước khi rolling để đảm bảo không có look-ahead bias.
     - Lọc các phiên có volume > 0 khi tính Market Breadth để loại bỏ nhiễu từ cổ phiếu mất thanh khoản.
+    - Phiên chưa có mã hợp lệ (nhóm mới thành lập / mẫu quá nhỏ) -> pct_MA* = NaN, KHÔNG phải 0,
+      để biểu đồ cắt khoảng trống thay vì vẽ gai nhọn 0%-100%.
     """
     print("Bước 3 & 4: Tính toán các chỉ số MA và Tỷ lệ Market Breadth...")
     full_df = full_df.sort_values(by=["symbol", "time"]).reset_index(drop=True)
@@ -273,13 +286,21 @@ def process_data(full_df: pd.DataFrame) -> pd.DataFrame:
         gt_ma200=(">MA200", "sum"),
     ).reset_index()
 
+    # Ngưỡng mẫu tối thiểu theo số mã thực có trong nhóm (không dùng số mã khai báo).
+    n_codes = int(full_df["symbol"].nunique())
+    min_valid = min_valid_sample(n_codes)
+
     for w in (10, 20, 50, 200):
         # Tính bằng float thay vì pd.NA để tránh FutureWarning "Downcasting object dtype" của pandas 2.2+
-        denom = pd.to_numeric(daily_stats[f"valid_ma{w}"], errors="coerce").replace(0, float("nan"))
-        daily_stats[f"pct_MA{w}"] = (pd.to_numeric(daily_stats[f"gt_ma{w}"], errors="coerce") / denom * 100).fillna(0.0)
+        valid = pd.to_numeric(daily_stats[f"valid_ma{w}"], errors="coerce")
+        denom = valid.where(valid >= min_valid).replace(0, float("nan"))
+        # KHÔNG fillna(0.0): ngày chưa có mã hợp lệ (nhóm mới thành lập như VNDIAMOND) hoặc mẫu
+        # quá nhỏ phải là NaN để biểu đồ cắt khoảng trống thay vì vẽ gai nhọn 0%/100%.
+        daily_stats[f"pct_MA{w}"] = pd.to_numeric(daily_stats[f"gt_ma{w}"], errors="coerce") / denom * 100
 
     # Tính tín hiệu giao cắt MA20 vs MA50 (dùng shift(1) để chống look-ahead bias)
     daily_stats = daily_stats.sort_values("time").reset_index(drop=True)
+    # NaN khi so sánh sẽ ra False -> không sinh tín hiệu giả ở vùng thiếu dữ liệu (đúng ý muốn).
     prev_ma20 = daily_stats["pct_MA20"].shift(1)
     prev_ma50 = daily_stats["pct_MA50"].shift(1)
 
@@ -371,6 +392,7 @@ def export_all_groups_json(
             fmap, has_foreign,
         )
         r2 = lambda col: [round(float(v), 2) if pd.notna(v) else None for v in merged[col]]
+        r0 = lambda col: [int(v) if pd.notna(v) else None for v in merged[col]]
         payload["groups"][grp] = {
             "count": len(syms),
             "index_code": code,
@@ -379,6 +401,10 @@ def export_all_groups_json(
             "index_ohlcv": _ohlcv(code),
             "pct_MA10": r2("pct_MA10"), "pct_MA20": r2("pct_MA20"),
             "pct_MA50": r2("pct_MA50"), "pct_MA200": r2("pct_MA200"),
+            # số mã có MA hợp lệ từng phiên (mẫu số của tỷ lệ) — để kiểm chứng/audit
+            "valid_MA10": r0("valid_ma10"), "valid_MA20": r0("valid_ma20"),
+            "valid_MA50": r0("valid_ma50"), "valid_MA200": r0("valid_ma200"),
+            "min_valid_sample": min_valid_sample(len(syms)),
             "buy": buy, "sell": sell,
         }
         n_pts = int(pd.Series(pts).notna().sum())
@@ -441,19 +467,23 @@ def plot_market_breadth(
     plot_start = pd.to_datetime(plot_start_date).date()
     df = df[df["time"] >= plot_start].sort_values("time").reset_index(drop=True)
 
-    if has_foreign:
-        fig = make_subplots(
-            rows=2,
-            cols=1,
-            shared_xaxes=True,
-            vertical_spacing=0.08,
-            row_heights=[0.75, 0.25],
-            specs=[[{"secondary_y": True}], [{"secondary_y": False}]],
-        )
-    else:
-        fig = make_subplots(specs=[[{"secondary_y": True}]])
+    # ── Bố cục 2 tầng, dùng chung trục X ─────────────────────────────────────────────
+    # Tầng 1 (60%): chỉ số của nhóm đang xem (VN-Index, VNDIAMOND...) + điểm Mua/Bán.
+    # Tầng 2 (40%): chỉ các đường tỷ lệ cổ phiếu vượt MA, trục Y cố định 0–100%,
+    #               kèm 3 đường tham chiếu 20 / 50 / 80%.
+    # Trước đây vẽ chung 1 hệ trục với secondary_y nên đường giá và đường breadth
+    # đè lên nhau, rất khó đọc.
+    n_rows = 3 if has_foreign else 2
+    row_heights = [0.55, 0.30, 0.15] if has_foreign else [0.60, 0.40]
+    fig = make_subplots(
+        rows=n_rows,
+        cols=1,
+        shared_xaxes=True,
+        vertical_spacing=0.03,
+        row_heights=row_heights,
+    )
 
-    # Vẽ VNINDEX (line màu tím)
+    # ── Tầng 1: đường chỉ số ───────────────────────────────────────────────────────
     fig.add_trace(
         plotly_go.Scatter(
             x=df["time"],
@@ -463,69 +493,76 @@ def plot_market_breadth(
             hovertemplate=INDEX_HOVER.format(label="VN-Index"),
             mode="lines" if df["VNINDEX"].notna().sum() > 30 else "lines+markers",
             line=dict(color="purple", width=2.5),
+            # Plotly chỉ cắt khoảng trống (thay vì nối tắt) khi connectgaps=False.
+            connectgaps=False,
         ),
-        row=1 if has_foreign else None,
-        col=1 if has_foreign else None,
-        secondary_y=False,
+        row=1,
+        col=1,
     )
 
-    # Tín hiệu Mua/Bán kết hợp Breadth + Foreign Flow
+    # ── Tầng 1: tín hiệu Mua/Bán ───────────────────────────────────────────────────
     has_idx = df["VNINDEX"].notna()
     buy_signals = df[has_idx & df["breadth_buy_cross"] & ((~has_foreign) | (df["foreign_net_val"] >= 0))]
     sell_signals = df[has_idx & df["breadth_sell_cross"] & ((~has_foreign) | (df["foreign_net_val"] <= 0))]
 
-    if True:  # luôn thêm trace (kể cả rỗng) để trang web cập nhật khi đổi nhóm
-        fig.add_trace(
-            plotly_go.Scatter(
-                x=buy_signals["time"],
-                y=buy_signals["VNINDEX"],
-                mode="markers",
-                name="Tín hiệu Mua (MA20>MA50, ngoại ≥ 0)",
-                marker=dict(symbol="triangle-up", size=10, color="green"),
-            ),
-            row=1 if has_foreign else None,
-            col=1 if has_foreign else None,
-            secondary_y=False,
-        )
+    # Luôn thêm trace (kể cả rỗng) để trang web cập nhật được khi đổi nhóm.
+    fig.add_trace(
+        plotly_go.Scatter(
+            x=buy_signals["time"],
+            y=buy_signals["VNINDEX"],
+            mode="markers",
+            name="Tín hiệu Mua (MA20>MA50, ngoại ≥ 0)",
+            marker=dict(symbol="triangle-up", size=10, color="green"),
+            connectgaps=False,
+        ),
+        row=1,
+        col=1,
+    )
+    fig.add_trace(
+        plotly_go.Scatter(
+            x=sell_signals["time"],
+            y=sell_signals["VNINDEX"],
+            mode="markers",
+            name="Tín hiệu Bán (MA20<MA50, ngoại ≤ 0)",
+            marker=dict(symbol="triangle-down", size=10, color="crimson"),
+            connectgaps=False,
+        ),
+        row=1,
+        col=1,
+    )
 
-    if True:
-        fig.add_trace(
-            plotly_go.Scatter(
-                x=sell_signals["time"],
-                y=sell_signals["VNINDEX"],
-                mode="markers",
-                name="Tín hiệu Bán (MA20<MA50, ngoại ≤ 0)",
-                marker=dict(symbol="triangle-down", size=10, color="crimson"),
-            ),
-            row=1 if has_foreign else None,
-            col=1 if has_foreign else None,
-            secondary_y=False,
-        )
-
+    # ── Tầng 2: tỷ lệ % cổ phiếu vượt MA ──────────────────────────────────────────
     colors = {
         "pct_MA10": "cyan",
         "pct_MA20": "red",
         "pct_MA50": "forestgreen",
         "pct_MA200": "orange",
     }
-    names = {
-        "pct_MA10": "MA10",
-        "pct_MA20": "MA20",
-        "pct_MA50": "MA50",
-        "pct_MA200": "MA200",
-    }
 
     for ma in ma_lines:
         fig.add_trace(
             plotly_go.Scatter(
                 x=df["time"],
-                y=df[ma],
-                name=f"{names[ma]} (% cổ phiếu vượt MA)",
-                line=dict(color=colors[ma], width=1.4),
+                # NaN -> None: Plotly/V8 ghi thẳng "null" vào JSON (NaN sẽ thành 0).
+                y=[None if pd.isna(v) else float(v) for v in df[ma]],
+                name=f"> {ma.replace('pct_', '')} (%)",
+                line=dict(color=colors[ma], width=1.6),
+                connectgaps=False,      # ngày chưa có dữ liệu -> cắt, không vẽ 0%
+                hovertemplate=f"<b>> {ma.replace('pct_', '')}</b> %{{y:.1f}}%<extra></extra>",
             ),
-            row=1 if has_foreign else None,
-            col=1 if has_foreign else None,
-            secondary_y=True,
+            row=2,
+            col=1,
+        )
+
+    # Đường tham chiếu quá bán / trung tính / quá mua
+    for level in (20, 50, 80):
+        fig.add_hline(
+            y=level,
+            line=dict(color="rgba(120,120,120,0.45)", width=1, dash="dash"),
+            row=2, col=1,
+            annotation_text=f"{level}%",
+            annotation_position="right",
+            annotation_font=dict(size=10, color="rgba(120,120,120,0.95)"),
         )
 
     if has_foreign:
@@ -538,13 +575,12 @@ def plot_market_breadth(
                 marker_color=bar_colors,
                 opacity=0.75,
             ),
-            row=2,
+            row=3,
             col=1,
         )
-        fig.update_yaxes(title_text="Foreign Net Val", row=2, col=1)
+        fig.update_yaxes(title_text="Foreign Net Val", row=3, col=1)
 
-    # Legend đặt TRÊN vùng vẽ (y=1.02) để không bao giờ đè lên nhãn trục X "Thời gian";
-    # margin.t chừa chỗ cho legend, margin.b vừa đủ cho nhãn trục X.
+    # Legend đặt TRÊN vùng vẽ (y=1.02) để không bao giờ đè lên nhãn trục X "Thời gian".
     fig.update_layout(
         title=dict(text=title, x=0.01, xanchor="left", font=dict(size=18)),
         font=dict(family="Inter, Roboto, Arial, sans-serif", size=13, color="#222222"),
@@ -558,39 +594,20 @@ def plot_market_breadth(
             bordercolor="rgba(0,0,0,0.08)",
             borderwidth=1,
         ),
-        xaxis_title="Timeline",
         hovermode="x unified",
         template="plotly_white",
         margin=dict(l=8, r=8, t=96, b=64),
+        # Giữ nguyên zoom/pan khi đổi nhóm -> không bị "giật" khung hình.
+        uirevision="breadth",
     )
     fig.update_xaxes(automargin=True, tickfont=dict(size=12), title_font=dict(size=13))
-    fig.update_layout(autosize=True)
+    fig.update_yaxes(automargin=True, tickfont=dict(size=12), title_font=dict(size=13))
 
-    fig.update_yaxes(
-        title_text="VN-Index (Points)",
-        row=1 if has_foreign else None,
-        col=1 if has_foreign else None,
-        secondary_y=False,
-        showgrid=False,
-        automargin=True,
-        tickfont=dict(size=12),
-        title_font=dict(size=13),
-    )
-    fig.update_yaxes(
-        title_text="Percentage (%)",
-        row=1 if has_foreign else None,
-        col=1 if has_foreign else None,
-        secondary_y=True,
-        range=[0, 100],
-        ticksuffix="%",
-        showgrid=True,
-        gridcolor="gray",
-        gridwidth=0.5,
-        griddash="dot",
-        automargin=True,
-        tickfont=dict(size=12),
-        title_font=dict(size=13),
-    )
+    fig.update_yaxes(title_text="VN-Index (Points)", row=1, col=1, showgrid=False)
+    fig.update_yaxes(title_text="> MA (%)", row=2, col=1, range=[0, 100],
+                     ticksuffix="%", showgrid=True, gridcolor="gray",
+                     gridwidth=0.5, griddash="dot")
+    fig.update_xaxes(title_text="Timeline", row=n_rows, col=1)
 
     os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
     fig.write_html(output_file, auto_open=False, config={"responsive": True, "displaylogo": False})

@@ -1,0 +1,282 @@
+"""
+Test cho pipeline Market Breadth sau khi nâng cấp biểu đồ 2 tầng (12/2026).
+
+Ba nhóm lỗi được khoá lại:
+
+1. `.fillna(0.0)` biến ngày chưa có dữ liệu thành **0%** -> biểu đồ vẽ gai nhọn 0%↔100%
+   và trục Y co giãn loạn xạ khi đổi nhóm ngành. Nay phải là **NaN/null**.
+2. Đường giá (chỉ số) và đường breadth vẽ chung một hệ trục -> rối. Nay tách 2 tầng
+   `shared_xaxes=True`, tầng breadth cố định `range: [0, 100]` + 3 mốc 20/50/80%.
+3. Checkbox `> MA*` phải điều khiển đúng trace, ghi nhớ lựa chọn khi đổi nhóm ngành,
+   và mặc định chỉ bật `> MA50` + `> MA200`.
+"""
+import os
+import sys
+
+import tempfile
+
+import pandas as pd
+import pytest
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+plotly = pytest.importorskip("plotly")
+pytest.importorskip("pandas")
+
+import analysis  # noqa: E402
+import build_pages  # noqa: E402
+
+
+# ── 1. Dữ liệu: NaN thay vì 0 ─────────────────────────────────────────────────
+
+def _panel(extra_late_symbol=True):
+    """10 mã × 260 phiên; 2 mã chỉ xuất hiện ở cuối -> mẫu nhỏ ở đầu kỳ."""
+    dates = pd.date_range("2024-01-01", periods=260).date
+    rows = []
+    for sym in "ABCDEFGH":
+        for i, day in enumerate(dates):
+            rows.append({"symbol": sym, "time": day, "close": 100 + i, "volume": 1000})
+    if extra_late_symbol:
+        for sym in ("X", "Y"):
+            for i, day in enumerate(dates):
+                if i < 200:
+                    continue
+                rows.append({"symbol": sym, "time": day, "close": 120 + i, "volume": 1000})
+    return pd.DataFrame(rows)
+
+
+def test_breadth_uses_nan_not_zero_when_no_valid_ma():
+    stats = analysis.process_data(_panel())
+    head = stats.head(9)          # 9 phiên đầu chưa đủ 10 phiên để có MA10
+    assert head["pct_MA10"].isna().all(), "phiên chưa có MA hợp lệ phải là NaN, không phải 0"
+    assert not (stats["pct_MA10"] == 0).any(), "không được có 0% giả do fillna"
+
+
+def test_min_valid_sample_threshold():
+    # nhóm nhỏ: tối thiểu 3 mã; nhóm lớn: 5% số mã
+    assert analysis.min_valid_sample(0) == 3
+    assert analysis.min_valid_sample(5) == 3
+    assert analysis.min_valid_sample(17) == 3
+    assert analysis.min_valid_sample(400) == 20
+
+
+def test_small_sample_days_are_nulled():
+    """Ngày chỉ có 1-2 mã hợp lệ không được sinh 0%/100%."""
+    rows = []
+    dates = pd.date_range("2024-01-01", periods=240).date
+    for sym in "ABC":
+        for i, day in enumerate(dates):
+            rows.append({"symbol": sym, "time": day, "close": 100 + i, "volume": 1000})
+    for sym in "DEFGHIJ":            # 7 mã chỉ có từ phiên 200
+        for i, day in enumerate(dates):
+            if i < 200:
+                continue
+            rows.append({"symbol": sym, "time": day, "close": 90 + i, "volume": 1000})
+    stats = analysis.process_data(pd.DataFrame(rows))
+    first = stats.iloc[9]            # A,B,C đã có MA10, các mã khác chưa -> mẫu = 3 (đạt ngưỡng)
+    assert pd.notna(first["pct_MA10"])
+    # pct_MA200 chỉ có mẫu = 0 ở đầu kỳ
+    assert stats["pct_MA200"].head(199).isna().all()
+
+
+def test_pct_within_0_100():
+    stats = analysis.process_data(_panel())
+    for w in (10, 20, 50, 200):
+        s = stats[f"pct_MA{w}"].dropna()
+        if len(s):
+            assert s.between(0, 100).all()
+
+
+# ── 2. Biểu đồ 2 tầng ────────────────────────────────────────────────────────
+
+def _figure(with_foreign=False):
+    """Dựng Figure trực tiếp (không ghi file) để kiểm tra cấu trúc layout."""
+    dates = pd.date_range("2024-01-01", periods=60).date
+    stats = pd.DataFrame({
+        "time": dates, "pct_MA10": [50.0] * 60, "pct_MA20": [55.0] * 60,
+        "pct_MA50": [60.0] * 60, "pct_MA200": [float("nan")] * 60,
+        "breadth_buy_cross": [False] * 60, "breadth_sell_cross": [False] * 60,
+    })
+    vn = pd.DataFrame({"time": dates, "VNINDEX": [1500.0] * 60})
+    foreign = pd.DataFrame({"time": dates, "foreign_net_val": [1.0] * 60}) if with_foreign else None
+
+    captured = {}
+
+    class _Stop(Exception):
+        pass
+
+    original = plotly.graph_objects.Figure.write_html
+
+    def fake(self, *a, **k):
+        captured["fig"] = self
+        raise _Stop()
+
+    plotly.graph_objects.Figure.write_html = fake
+    try:
+        analysis.plot_market_breadth(
+            stats, vn, ["pct_MA10", "pct_MA20", "pct_MA50", "pct_MA200"],
+            "MA lines", os.path.join(tempfile.gettempdir(), "never.html"),
+            plot_start_date="2024-01-01", foreign_df=foreign,
+        )
+    except _Stop:
+        pass
+    finally:
+        plotly.graph_objects.Figure.write_html = original
+    return captured.get("fig")
+
+
+def test_chart_has_two_tiers_with_shared_x():
+    fig = _figure()
+    assert fig is not None
+    y1 = fig.layout.yaxis.domain
+    y2 = fig.layout.yaxis2.domain
+    assert y1[0] >= y2[1], "hai tầng phải tách rời nhau (không chồng)"
+    assert y1[1] == 1.0 and y2[0] == 0.0
+    # tầng trên chiếm ~60% chiều cao
+    assert 0.55 <= (y1[1] - y1[0]) <= 0.65
+    assert 0.35 <= (y2[1] - y2[0]) <= 0.45
+    # dùng chung trục X
+    assert fig.layout.xaxis.matches == "x2"
+
+
+def test_breadth_axis_fixed_0_100():
+    fig = _figure()
+    assert list(fig.layout.yaxis2.range) == [0, 100]
+    assert "%" in fig.layout.yaxis2.ticksuffix
+
+
+def test_reference_lines_20_50_80():
+    fig = _figure()
+    levels = [s.y0 for s in fig.layout.shapes if s.line.dash == "dash"]
+    assert levels == [20, 50, 80], "phải có 3 đường tham chiếu 20/50/80%"
+    assert all(s.yref == "y2" for s in fig.layout.shapes), "phải vẽ ở tầng breadth"
+
+
+def test_connectgaps_disabled():
+    fig = _figure()
+    assert all(t.connectgaps is False for t in fig.data)
+
+
+def test_uirevision_set():
+    fig = _figure()
+    assert fig.layout.uirevision == "breadth"
+
+
+def test_index_and_breadth_on_different_tiers():
+    """Đường chỉ số ở tầng 1 (y), các đường > MA ở tầng 2 (y2) — không đè lên nhau."""
+    fig = _figure()
+    tiers = {}
+    for t in fig.data:
+        nm = t.name or ""
+        if "> MA" in nm:
+            tiers[nm] = t.yaxis
+        elif "Pts" in nm or "Index" in nm:
+            tiers[nm] = t.yaxis
+    assert tiers, "không tìm thấy trace"
+    index_traces = [k for k in tiers if "MA" not in k]
+    ma_traces = [k for k in tiers if "MA" in k]
+    assert all(tiers[k] in (None, "y") for k in index_traces)
+    assert all(tiers[k] == "y2" for k in ma_traces)
+
+
+def test_nan_series_kept_as_null():
+    """pct_MA200 toàn NaN phải được ghi thành `null` trong JSON, KHÔNG thành 0."""
+    import json
+
+    fig = _figure()
+    ma200 = [t for t in fig.data if t.name and "MA200" in t.name][0]
+    arr = json.loads(fig.to_json())["data"]
+    idx = [i for i, t in enumerate(fig.data) if t.name and "MA200" in t.name][0]
+    assert all(v is None for v in arr[idx]["y"]), "NaN phải serialize thành null"
+    assert len(ma200.y) == 60
+
+
+def test_ma_legend_labels_use_gt_ma():
+    fig = _figure()
+    names = [t.name for t in fig.data]
+    for w in (10, 20, 50, 200):
+        assert f"> MA{w} (%)" in names, f"thiếu nhãn > MA{w} (%)"
+
+
+# ── 3. Thanh công cụ + runtime JS ────────────────────────────────────────────
+
+def test_toolbar_label_and_checkbox_text():
+    tb = build_pages.TOP_BAR
+    assert "T&#7927; l&#7879; &gt; MA:" in tb          # "Tỷ lệ > MA:"
+    for w in (10, 20, 50, 200):
+        assert f"&gt; MA{w}" in tb
+
+
+def test_default_checked_is_ma50_ma200():
+    tb = build_pages.TOP_BAR
+    for cid, checked in (("cb-ma10", False), ("cb-ma20", False),
+                         ("cb-ma50", True), ("cb-ma200", True)):
+        seg = tb[tb.index(f'id="{cid}"'):]
+        seg = seg[: seg.index(">")]
+        assert ("checked" in seg) is checked, cid
+
+
+def test_js_remembers_ma_visibility_across_groups():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "var maVisible" in js
+    assert "maVisible[m.role] = !!cb.checked" in js
+    # đổi nhóm phải dùng Plotly.react + uirevision
+    assert "Plotly.react(" in js
+    assert "uirevision: 'breadth'" in js
+
+
+def test_js_cleans_null_values_and_connectgaps():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "connectgaps: false" in js
+    assert "isNaN(v)) ? null : v" in js
+
+
+def test_js_short_ma_labels_use_gt():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "'> ' + k + ' (%)'" in js
+
+
+def test_role_of_does_not_confuse_buy_signal_with_ma():
+    """`Tín hiệu Mua (MA20>MA50 ...)` từng bị nhận nhầm là đường MA50."""
+    js = build_pages.BOTTOM_SNIPPET
+    i_buy = js.index("up.indexOf('BUY')")
+    i_ma = js.index("m = up.match(/STOCKS")
+    assert i_buy < i_ma, "phải xét BUY/SELL trước quy tắc MA"
+
+
+def test_docs_index_has_two_tier_chart():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "docs", "index.html")
+    if not os.path.exists(path):
+        pytest.skip("docs/index.html chưa được build")
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        html = fh.read()
+    assert '"range":[0,100]' in html
+    assert "&gt; MA50" in html
+    assert "Plotly.react(" in html
+
+
+# ── 4. Script dựng lại chart offline ─────────────────────────────────────────
+
+def test_rebuild_script_keeps_gaps_as_nan():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    rebuild = pytest.importorskip("rebuild_chart_from_groups")
+    dates = ["2024-01-01", "2024-01-02", "2024-01-03"]
+    group = {"pct_MA10": [None, 60.0, 70.0], "pct_MA20": [None, 50.0, 55.0],
+             "pct_MA50": [None, 40.0, 45.0], "pct_MA200": [None, None, 30.0]}
+    stats = rebuild.build_stats(dates, group, [0.0, 0.0, 0.0])
+    assert pd.isna(stats["pct_MA10"].iloc[0]), "None phải thành NaN, không phải 0"
+    assert stats["pct_MA10"].iloc[1] == 60.0
+    assert stats["pct_MA200"].isna().sum() == 2
+    assert not stats["breadth_buy_cross"].iloc[0], "phiên thiếu dữ liệu không được sinh tín hiệu"
+
+
+def test_rebuild_script_computes_crosses():
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
+    rebuild = pytest.importorskip("rebuild_chart_from_groups")
+    dates = ["2024-01-0%d" % i for i in range(1, 5)]
+    group = {"pct_MA10": [0] * 4, "pct_MA20": [40.0, 45.0, 55.0, 50.0],
+             "pct_MA50": [50.0, 50.0, 50.0, 55.0], "pct_MA200": [0] * 4}
+    stats = rebuild.build_stats(dates, group, [0.0] * 4)
+    assert bool(stats["breadth_buy_cross"].iloc[2]) is True     # MA20 vượt lên trên MA50
+    assert bool(stats["breadth_sell_cross"].iloc[3]) is True    # MA20 rơi xuống dưới MA50
