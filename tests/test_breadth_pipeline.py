@@ -10,6 +10,7 @@ Ba nhóm lỗi được khoá lại:
 3. Checkbox `> MA*` phải điều khiển đúng trace, ghi nhớ lựa chọn khi đổi nhóm ngành,
    và mặc định chỉ bật `> MA50` + `> MA200`.
 """
+import html
 import os
 import sys
 
@@ -375,3 +376,48 @@ def test_runtime_template_colors_ohlc():
     # màu phải khớp nguồn Python
     for color in analysis.HOVER_OHLC_COLORS.values():
         assert color in js
+
+
+# ── 7. Tooltip gộp: chỉ số + O/H/L + MA Ratio trong MỘT bảng ──────────────────
+# Yêu cầu: "xem kết quả chỉ số và kết quả MA Ratio cùng một lúc".
+
+def test_index_customdata_has_ma_ratio_columns():
+    fig = _figure()
+    idx = [t for t in fig.data if "customdata[4]" in (t.hovertemplate or "")][0]
+    assert idx.customdata is not None
+    assert len(idx.customdata[0]) >= 8, "cần [O, H, L, Vol, 4 tỷ lệ MA]"
+    for k in range(4, 8):
+        assert f"customdata[{k}]" in idx.hovertemplate
+
+
+def test_index_tooltip_lists_all_four_ma_ratios():
+    fig = _figure()
+    idx = [t for t in fig.data if "customdata[4]" in (t.hovertemplate or "")][0]
+    plain = html.unescape(idx.hovertemplate)
+    for label in ("> MA10", "> MA20", "> MA50", "> MA200"):
+        assert label in plain
+
+
+def test_hover_ma_row_uses_line_colors():
+    row = analysis.hover_ma_row(
+        ["pct_MA10", "pct_MA20", "pct_MA50", "pct_MA200"], analysis.MA_LINE_COLORS)
+    for color in analysis.MA_LINE_COLORS.values():
+        assert color in row
+    assert row.count("%{customdata[") == 4
+
+
+def test_runtime_tooltip_builds_ma_customdata():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "MA_CD_KEYS = ['pct_MA10', 'pct_MA20', 'pct_MA50', 'pct_MA200']" in js
+    assert "var MA_HOVER = [" in js
+    assert "customdata[' + (4 + k) + ']" in js
+    # màu phải khớp nguồn Python
+    for color in analysis.MA_LINE_COLORS.values():
+        assert color in js
+
+
+def test_hover_hint_banner_present():
+    tb = build_pages.TOP_BAR
+    assert 'id="vn-hover-hint"' in tb
+    assert 'id="vn-hint-text"' in tb
+    assert "hoverHint" in build_pages.BOTTOM_SNIPPET
