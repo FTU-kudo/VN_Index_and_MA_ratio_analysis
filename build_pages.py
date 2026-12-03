@@ -12,7 +12,9 @@ Features:
        - Light / Dark mode toggle
        - Language toggle: Tiếng Việt (mặc định) / English
        - User access time (UTC+7, computed in browser via JavaScript)
-  ③ Footer: "📅 Data published at: ... (UTC+7) — © FTU-Kudo"
+  ③ Time-range task bar (dưới biểu đồ): "từ ngày → đến ngày" hoặc
+     "từ ngày + xem trong N tháng" (1M/3M/6M/12M/24M/60M) + nút Xem toàn bộ
+  ④ Footer: "📅 Data published at: ... (UTC+7) — © FTU-Kudo"
 
 Usage:
     python build_pages.py
@@ -99,6 +101,35 @@ STYLE_BLOCK = """\
     cursor: pointer; user-select: none; font-size: 13.5px; white-space: nowrap;
   }
   .vn-info { font-size: 13.5px; font-weight: 600; }
+  .vn-input {
+    padding: 4px 8px; border-radius: 6px;
+    border: 1px solid var(--control-border);
+    background: var(--control-bg); color: var(--text-main);
+    font-family: inherit; font-size: 13.5px; line-height: 1.3;
+    max-width: 100%;
+  }
+  body.dark-mode .vn-input { color-scheme: dark; }
+  /* ── Thanh chọn khoảng thời gian (dưới biểu đồ, trên footer) ─────────────────── */
+  #vn-timebar {
+    flex-shrink: 0;
+    display: flex; justify-content: space-between; align-items: center;
+    flex-wrap: wrap; gap: 8px 16px;
+    padding: 8px 16px; background: var(--bg-bar);
+    border-top: 1px solid var(--border-color);
+    font-size: 13.5px;
+  }
+  #vn-timebar .vn-tb-fields {
+    display: flex; align-items: center; gap: 6px 8px; flex-wrap: wrap; min-width: 0;
+  }
+  /* Chỉ hiện nhóm input của chế độ đang chọn */
+  #vn-timebar[data-mode="range"] .vn-tb-when-span,
+  #vn-timebar[data-mode="span"] .vn-tb-when-range { display: none; }
+  .vn-btn-primary {
+    background: #2563eb; border-color: #2563eb; color: #ffffff; font-weight: 600;
+  }
+  .vn-btn-primary:hover { opacity: 0.9; }
+  body.dark-mode .vn-btn-primary { background: #3b82f6; border-color: #3b82f6; }
+  #vn-tb-msg { font-size: 12.5px; }
   .vn-muted { color: var(--text-muted); font-size: 13px; }
   #main-content {
     flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%;
@@ -117,6 +148,7 @@ STYLE_BLOCK = """\
   }
   @media (max-width: 860px) {
     #vn-topbar { padding: 8px 12px; font-size: 13px; gap: 8px 12px; }
+    #vn-timebar { padding: 8px 12px; font-size: 13px; }
     .vn-select, .vn-btn { font-size: 13px; }
     .vn-ma-label { font-size: 13px; }
     #main-content { padding: 0; }
@@ -176,6 +208,46 @@ TOP_BAR = """\
 </div>
 """
 
+TIME_BAR = """\
+<div id="vn-timebar" data-mode="range">
+  <div class="vn-ctrl-group">
+    <span class="vn-info" id="vn-tb-title">&#9201;&#65039; Kho&#7843;ng th&#7901;i gian:</span>
+
+    <select id="vn-tb-mode" class="vn-select" style="max-width:min(42vw, 300px);"
+            title="Ch&#7885;n ki&#7875;u l&#7885;c th&#7901;i gian">
+      <option value="range">T&#7915; ng&#224;y &#8594; &#273;&#7871;n ng&#224;y</option>
+      <option value="span">T&#7915; ng&#224;y + xem trong N th&#225;ng</option>
+    </select>
+
+    <span class="vn-tb-fields vn-tb-when-range">
+      <label class="vn-muted" for="vn-tb-from" id="vn-tb-lbl-from">T&#7915; ng&#224;y</label>
+      <input type="date" id="vn-tb-from" class="vn-input">
+      <label class="vn-muted" for="vn-tb-to" id="vn-tb-lbl-to">&#273;&#7871;n ng&#224;y</label>
+      <input type="date" id="vn-tb-to" class="vn-input">
+    </span>
+
+    <span class="vn-tb-fields vn-tb-when-span">
+      <label class="vn-muted" for="vn-tb-start" id="vn-tb-lbl-start">T&#7915; ng&#224;y</label>
+      <input type="date" id="vn-tb-start" class="vn-input">
+      <label class="vn-muted" for="vn-tb-span" id="vn-tb-lbl-span">xem trong</label>
+      <select id="vn-tb-span" class="vn-select" style="max-width:none;">
+        <option value="1">1M (1 th&#225;ng)</option>
+        <option value="3" selected>3M (3 th&#225;ng)</option>
+        <option value="6">6M (6 th&#225;ng)</option>
+        <option value="12">1Y (12 th&#225;ng)</option>
+        <option value="24">2Y (24 th&#225;ng)</option>
+        <option value="60">5Y (60 th&#225;ng)</option>
+      </select>
+    </span>
+
+    <button id="vn-tb-apply" class="vn-btn vn-btn-primary" type="button">&#193;p d&#7909;ng</button>
+    <button id="vn-tb-reset" class="vn-btn" type="button">Xem to&#224;n b&#7897;</button>
+  </div>
+
+  <div class="vn-muted" id="vn-tb-msg"></div>
+</div>
+"""
+
 BOTTOM_SNIPPET = """\
 <!-- ── Injected by build_pages.py ── -->
 <div class="vn-footer">
@@ -191,7 +263,8 @@ window.BREADTH_DATA = {groups_json};
   function toVN(d) {
     var ms = d.getTime() + d.getTimezoneOffset() * 60000 + 7 * 3600000;
     var v  = new Date(ms);
-    var p  = function (n) { return ('0' + n).slice(0, 2); };
+    /* Pad bằng 2 ký tự CUỐI: lấy 2 ký tự đầu thì '015' -> '01' (bug ngày 15 thành 01). */
+    var p  = function (n) { return ('0' + n).slice(-2); };
     return p(v.getDate()) + '/' + p(v.getMonth() + 1) + '/' + v.getFullYear()
          + ' ' + p(v.getHours()) + ':' + p(v.getMinutes()) + ':' + p(v.getSeconds())
          + ' (UTC+7)';
@@ -279,7 +352,20 @@ window.BREADTH_DATA = {groups_json};
       yLeft: 'VN-Index (Điểm)',
       yRight: 'Tỷ lệ cổ phiếu > MA (%)',
       langBtn: '🌐 VI',
-      hoverHint: 'Rê chuột để xem chỉ số + MA Ratio'
+      hoverHint: 'Rê chuột để xem chỉ số + MA Ratio',
+      tbTitle: '⏱️ Khoảng thời gian:',
+      tbModeRange: 'Từ ngày → đến ngày',
+      tbModeSpan: 'Từ ngày + xem trong N tháng',
+      tbFrom: 'Từ ngày',
+      tbTo: 'đến ngày',
+      tbStart: 'Từ ngày',
+      tbSpan: 'xem trong',
+      tbApply: 'Áp dụng',
+      tbReset: 'Xem toàn bộ',
+      tbErrOrder: 'Ngày bắt đầu phải trước ngày kết thúc.',
+      tbErrEmpty: 'Hãy chọn đủ ngày.',
+      tbErrNoData: 'Khoảng này không có dữ liệu.',
+      tbShowing: 'Đang xem:'
     },
     en: {
       lblGroup: 'Sector / Index:',
@@ -289,7 +375,20 @@ window.BREADTH_DATA = {groups_json};
       yLeft: 'VN-Index (Index Points)',
       yRight: 'Stocks above MA (%)',
       langBtn: '🌐 EN',
-      hoverHint: 'Hover to see index + MA ratio'
+      hoverHint: 'Hover to see index + MA ratio',
+      tbTitle: '⏱️ Time range:',
+      tbModeRange: 'From date → to date',
+      tbModeSpan: 'From date + view next N months',
+      tbFrom: 'From',
+      tbTo: 'to',
+      tbStart: 'From',
+      tbSpan: 'view for',
+      tbApply: 'Apply',
+      tbReset: 'Show all',
+      tbErrOrder: 'Start date must be before end date.',
+      tbErrEmpty: 'Please pick both dates.',
+      tbErrNoData: 'No data in this range.',
+      tbShowing: 'Showing:'
     }
   };
 
@@ -585,6 +684,165 @@ window.BREADTH_DATA = {groups_json};
 
     syncMaCheckboxes(gdiv);
     renderIndexInfo(groupCode);
+    reapplyTimeRange(gdiv);   /* giữ đúng khoảng thời gian người dùng đã chọn */
+  }
+
+  /* ── Thanh khoảng thời gian: "từ ngày → đến ngày" và "từ ngày + N tháng" ──────
+     Không lọc/cắt dữ liệu: chỉ đặt `xaxis.range` (và mirror sang xaxis2 vì
+     `xaxis.matches: 'x2'`). Nhờ vậy zoom/pan bằng chuột và tooltip vẫn hoạt động,
+     đổi nhóm ngành cũng không làm mất khoảng đã chọn. */
+  var DATA_START = null, DATA_END = null;
+  var currentRange = null;          /* {lo, hi} dạng chuỗi 'YYYY-MM-DD', null = toàn bộ */
+  var currentMode = 'range';
+
+  /* '0' + 15 = '015' -> phải lấy 2 ký tự CUỐI ('15'); lấy 2 ký tự đầu sẽ ra '01' (bug). */
+  function pad2(n) { return ('0' + n).slice(-2); }
+
+  /* 'YYYY-MM-DD' + số tháng (giữ ngày, tự kẹp cuối tháng: 31/01 + 1M -> 28/02) */
+  function addMonths(iso, months) {
+    var p = iso.split('-');
+    var y = +p[0], m = +p[1] - 1, d = +p[2];
+    var ny = y + Math.floor((m + months) / 12);
+    var nm = ((m + months) % 12 + 12) % 12;
+    var last = new Date(ny, nm + 1, 0).getDate();
+    return ny + '-' + pad2(nm + 1) + '-' + pad2(Math.min(d, last));
+  }
+
+  function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+
+  /* Kẹp một ngày vào khoảng dữ liệu thật -> không bao giờ ra khung trống. */
+  function clampDate(iso) {
+    if (!iso) return iso;
+    if (DATA_START && iso < DATA_START) return DATA_START;
+    if (DATA_END && iso > DATA_END) return DATA_END;
+    return iso;
+  }
+
+  function initDataBounds() {
+    var d = (window.BREADTH_DATA && window.BREADTH_DATA.dates) || [];
+    if (!d.length) return;
+    DATA_START = d[0];
+    DATA_END = d[d.length - 1];
+  }
+
+  function syncTimebarUI() {
+    var t = I18N[currentLang] || I18N.vi;
+    var bar = document.getElementById('vn-timebar');
+    if (!bar) return;
+    bar.setAttribute('data-mode', currentMode);
+
+    var set = function (id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; };
+    set('vn-tb-title', t.tbTitle);
+    set('vn-tb-lbl-from', t.tbFrom);
+    set('vn-tb-lbl-to', t.tbTo);
+    set('vn-tb-lbl-start', t.tbStart);
+    set('vn-tb-lbl-span', t.tbSpan);
+    set('vn-tb-apply', t.tbApply);
+    set('vn-tb-reset', t.tbReset);
+
+    var modeSel = document.getElementById('vn-tb-mode');
+    if (modeSel) {
+      modeSel.options[0].textContent = t.tbModeRange;
+      modeSel.options[1].textContent = t.tbModeSpan;
+      modeSel.value = currentMode;
+    }
+    ['vn-tb-from', 'vn-tb-to', 'vn-tb-start'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      if (DATA_START) el.min = DATA_START;
+      if (DATA_END) el.max = DATA_END;
+    });
+    showRangeMsg();
+  }
+
+  function showRangeMsg(override) {
+    var el = document.getElementById('vn-tb-msg');
+    if (!el) return;
+    var t = I18N[currentLang] || I18N.vi;
+    var err = el.getAttribute('data-err');
+    if (err) { el.style.color = '#dc2626'; el.textContent = override || err; return; }
+    el.style.color = '';
+    if (override) { el.textContent = override; return; }
+    if (!currentRange) { el.textContent = ''; return; }
+    var fmt = function (iso) { var p = iso.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; };
+    el.textContent = t.tbShowing + ' ' + fmt(currentRange.lo) + ' → ' + fmt(currentRange.hi);
+  }
+
+  function timebarError(msg) {
+    var el = document.getElementById('vn-tb-msg');
+    if (!el) return;
+    el.setAttribute('data-err', msg || '');
+    showRangeMsg(msg);
+  }
+
+  /* Đặt khoảng thời gian lên trục X. lo/hi = null -> xem toàn bộ. */
+  function applyTimeRange(gdiv, lo, hi) {
+    if (!gdiv) return;
+    initDataBounds();
+    var relayout = {};
+    if (lo && hi) {
+      /* Plotly hiểu chuỗi ngày theo giờ ĐỊA PHƯƠNG của máy người xem -> mốc bị lệch
+         nửa ngày ở múi giờ âm. Dùng mốc UTC tính sẵn (ms) cho chắc chắn. */
+      relayout['xaxis.range'] = [Date.parse(lo + 'T00:00:00Z'), Date.parse(hi + 'T00:00:00Z')];
+      relayout['xaxis2.range'] = relayout['xaxis.range'];
+      relayout['xaxis.autorange'] = false;
+      relayout['xaxis2.autorange'] = false;
+    } else {
+      /* autorange trên trục date: Plotly tự bao trọn dữ liệu của cả 2 tầng. */
+      relayout['xaxis.autorange'] = true;
+      relayout['xaxis2.autorange'] = true;
+    }
+    currentRange = (lo && hi) ? { lo: lo, hi: hi } : null;
+    Plotly.relayout(gdiv, relayout);
+    showRangeMsg();
+  }
+
+  function readTimebar() {
+    var t = I18N[currentLang] || I18N.vi;
+    if (currentMode === 'span') {
+      var start = document.getElementById('vn-tb-start').value;
+      var months = parseInt(document.getElementById('vn-tb-span').value, 10) || 3;
+      if (!start) { timebarError(t.tbErrEmpty); return null; }
+      var lo = clampDate(start);
+      var hi = clampDate(addMonths(lo, months));
+      return { lo: lo, hi: hi };
+    }
+    var from = document.getElementById('vn-tb-from').value;
+    var to = document.getElementById('vn-tb-to').value;
+    if (!from || !to) { timebarError(t.tbErrEmpty); return null; }
+    if (from > to) { timebarError(t.tbErrOrder); return null; }
+    return { lo: clampDate(from), hi: clampDate(to) };
+  }
+
+  /* Đảo ngược range hiện tại của Plotly -> điền lại ô ngày, để bấm "Áp dụng" lần nữa
+     không làm nhảy khung sau khi người dùng đã zoom bằng chuột. */
+  function rangeFromAxis(gdiv) {
+    var ax = gdiv && gdiv.layout && gdiv.layout.xaxis;
+    if (!ax || !ax.range || ax.range.length < 2) return null;
+    var toIso = function (v) {
+      var d = (v instanceof Date) ? v : new Date(v);
+      return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate());
+    };
+    return { lo: toIso(ax.range[0]), hi: toIso(ax.range[1]) };
+  }
+
+  function fillDateInputs(gdiv) {
+    initDataBounds();
+    if (!DATA_START) return;
+    var r = currentRange || rangeFromAxis(gdiv) || { lo: DATA_START, hi: DATA_END };
+    var from = document.getElementById('vn-tb-from');
+    var to = document.getElementById('vn-tb-to');
+    var start = document.getElementById('vn-tb-start');
+    if (from && !from.value) from.value = clampDate(r.lo);
+    if (to && !to.value) to.value = clampDate(r.hi);
+    if (start && !start.value) start.value = clampDate(r.lo);
+  }
+
+  /* Sau khi đổi nhóm ngành: Plotly.react dựng lại trục X theo dữ liệu mới, nên phải
+     áp lại khoảng người dùng đã chọn (nếu có) để không bị "nhảy" về toàn bộ. */
+  function reapplyTimeRange(gdiv) {
+    if (!currentRange) return;
+    applyTimeRange(gdiv, currentRange.lo, currentRange.hi);
   }
 
   function restyleTraces(gdiv) {
@@ -713,6 +971,7 @@ window.BREADTH_DATA = {groups_json};
     if (hint && t.hoverHint) hint.textContent = t.hoverHint;
     document.body.classList.toggle('dark-mode', isDark);
     populateGroups();
+    syncTimebarUI();
     if (gdiv) applyLayout(gdiv);
   }
 
@@ -727,6 +986,75 @@ window.BREADTH_DATA = {groups_json};
       }
       refreshIndexHover(gdiv);
     });
+  }
+
+  /* ── Sự kiện thanh khoảng thời gian ─────────────────────────────────────────── */
+  function bindTimebar(gdiv) {
+    var bar = document.getElementById('vn-timebar');
+    if (!bar) return;
+    initDataBounds();
+    syncTimebarUI();
+    fillDateInputs(gdiv);
+    showRangeMsg();
+
+    var modeSel = document.getElementById('vn-tb-mode');
+    if (modeSel) {
+      modeSel.addEventListener('change', function () {
+        currentMode = modeSel.value;
+        timebarError('');                 /* đổi kiểu lọc -> xoá cảnh báo cũ */
+        syncTimebarUI();
+        fillDateInputs(gdiv);
+      });
+    }
+
+    var apply = document.getElementById('vn-tb-apply');
+    if (apply) {
+      apply.addEventListener('click', function () {
+        timebarError('');
+        var r = readTimebar();
+        if (!r) return;
+        applyTimeRange(gdiv, r.lo, r.hi);
+      });
+    }
+
+    /* Enter trong ô ngày = bấm Áp dụng (thao tác nhanh hơn) */
+    ['vn-tb-from', 'vn-tb-to', 'vn-tb-start'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          timebarError('');
+          var r = readTimebar();
+          if (r) applyTimeRange(gdiv, r.lo, r.hi);
+        }
+      });
+    });
+
+    var spanSel = document.getElementById('vn-tb-span');
+    if (spanSel) {
+      spanSel.addEventListener('change', function () {
+        /* Đang ở chế độ "từ ngày + N tháng" thì đổi N là áp dụng luôn */
+        if (currentMode !== 'span') return;
+        timebarError('');
+        var r = readTimebar();
+        if (r) applyTimeRange(gdiv, r.lo, r.hi);
+      });
+    }
+
+    var reset = document.getElementById('vn-tb-reset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        timebarError('');
+        applyTimeRange(gdiv, null, null);
+        var from = document.getElementById('vn-tb-from');
+        var to = document.getElementById('vn-tb-to');
+        var start = document.getElementById('vn-tb-start');
+        if (from) from.value = DATA_START || '';
+        if (to) to.value = DATA_END || '';
+        if (start) start.value = DATA_START || '';
+      });
+    }
   }
 
   var tries = 0;
@@ -775,6 +1103,7 @@ window.BREADTH_DATA = {groups_json};
         });
       }
 
+      bindTimebar(gd);
       applyMaVisibility(gd);
       applyUI(gd);
       refreshIndexHover(gd);
@@ -895,7 +1224,8 @@ def main():
         .replace("{groups_json}", groups_json_str)
     )
 
-    html = re.sub(r"</body>", lambda _: f"</div>\n{bottom}\n</body>", html, count=1)
+    # 3b. Thanh chọn khoảng thời gian: nằm dưới biểu đồ, trên footer
+    html = re.sub(r"</body>", lambda _: f"</div>\n{TIME_BAR}\n{bottom}\n</body>", html, count=1)
 
     # 4. Chuẩn hoá doctype (trang thiếu doctype -> trình duyệt ở quirks mode)
     html = ensure_doctype(html)

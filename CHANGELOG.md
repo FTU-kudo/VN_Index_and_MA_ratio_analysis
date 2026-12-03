@@ -2,6 +2,44 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.5.0] - 01/12/2026 — Thanh chọn khoảng thời gian (time-range task bar)
+
+### ✨ Tính năng mới
+Thêm **thanh "⏱️ Khoảng thời gian"** ngay dưới biểu đồ, trên footer, với 2 chế độ:
+
+| Chế độ | Cách dùng | Ví dụ |
+|---|---|---|
+| **Từ ngày → đến ngày** | chọn 2 mốc rồi bấm **Áp dụng** | 01/01/2020 → 31/12/2025 |
+| **Từ ngày + xem trong N tháng** | chọn ngày bắt đầu + 1M/3M/6M/12M/24M/60M | 01/01/2020, xem 3 tháng → 01/04/2020 |
+
+- Nút **Xem toàn bộ** trả về đúng khoảng dữ liệu thật.
+- **Enter** trong ô ngày = bấm Áp dụng; đổi N ở chế độ 2 tháng là áp dụng ngay.
+- Dòng trạng thái "Đang xem: 15/01/2024 → 15/04/2024"; ngày ngược/sai hiện cảnh báo đỏ và
+  **không** đổi khung.
+- Ngày được **kẹp trong khoảng dữ liệu thật** (`min`/`max` của ô date) nên không bao giờ ra khung trống.
+- Nhãn tự đổi VI/EN; tông màu theo light/dark mode như các control khác.
+
+### 🔧 Kỹ thuật
+- Lọc bằng **`xaxis.range` + `xaxis2.range`** (không cắt dữ liệu) ⇒ zoom/pan bằng chuột, tooltip
+  gộp chỉ số + MA Ratio và mọi tính năng cũ **vẫn hoạt động** trong khoảng đã chọn.
+- Dùng **mốc UTC (ms)** thay cho chuỗi ngày: Plotly hiểu chuỗi ngày theo giờ địa phương người xem
+  nên ở múi giờ âm sẽ lệch nửa ngày.
+- `reapplyTimeRange()` chạy sau mỗi lần đổi nhóm ngành — vì `Plotly.react` dựng lại trục X theo
+  dữ liệu mới, nếu không áp lại thì khung bị "nhảy" về toàn bộ.
+- `addMonths()` tự kẹp cuối tháng (31/01 + 1M → 28/02).
+
+### 🐞 Bug có sẵn được sửa luôn
+Hàm pad ngày giờ dùng `('0' + n).slice(0, 2)` — với `n = 15` ra **`'01'`**. Vì vậy đồng hồ
+"Accessed at" hiển thị **sai ngày/tháng** với mọi giá trị > 9 (đo được: ngày 15 hiện thành `01`,
+tháng 12 thành `01`). Đổi sang `slice(-2)` ở cả 2 chỗ, và thêm test so với ngày thật của máy.
+
+### 🧪 Test
+- +6 test pipeline (HTML đủ 2 chế độ, CSS ẩn/hiện đúng nhóm ô, thanh nằm giữa biểu đồ và footer,
+  lọc bằng `xaxis.range`, i18n đủ 2 ngôn ngữ, pad ngày không cắt cụt).
+- +11 test E2E chạy Plotly thật: from→to, "từ ngày + 3M/12M", đổi chế độ, giữ khoảng khi đổi nhóm,
+  chặn ngày ngược, Xem toàn bộ, EN, tooltip vẫn chạy sau khi lọc, đồng hồ truy cập đúng ngày.
+- Tổng: **175 passed**.
+
 ## [1.4.5] - 01/12/2026 — Tooltip chỉ hiện MA đang bật + Vol có màu riêng
 
 ### ✨ Thay đổi
