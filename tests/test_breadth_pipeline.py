@@ -446,3 +446,67 @@ def test_hover_hint_banner_present():
     assert 'id="vn-hover-hint"' in tb
     assert 'id="vn-hint-text"' in tb
     assert "hoverHint" in build_pages.BOTTOM_SNIPPET
+
+
+# ── 8. Thanh chọn khoảng thời gian (task bar dưới biểu đồ) ─────────────────────
+# Yêu cầu: (1) "từ ngày → đến ngày"; (2) "từ ngày + xem trong N tháng".
+
+def test_timebar_html_has_both_modes():
+    tb = build_pages.TIME_BAR
+    assert 'id="vn-timebar"' in tb
+    for el in ("vn-tb-mode", "vn-tb-from", "vn-tb-to", "vn-tb-start",
+               "vn-tb-span", "vn-tb-apply", "vn-tb-reset", "vn-tb-msg"):
+        assert f'id="{el}"' in tb, f"thiếu {el}"
+    # chế độ 1: from -> to ; chế độ 2: start + N tháng
+    assert '<option value="range">' in tb and '<option value="span">' in tb
+    for months in ('value="1"', 'value="3"', 'value="6"', 'value="12"', 'value="24"', 'value="60"'):
+        assert months in tb
+
+
+def test_timebar_css_switches_visible_fields_by_mode():
+    css = build_pages.STYLE_BLOCK
+    assert '#vn-timebar[data-mode="range"] .vn-tb-when-span' in css
+    assert '#vn-timebar[data-mode="span"] .vn-tb-when-range' in css
+
+
+def test_timebar_is_injected_between_chart_and_footer():
+    """Thứ tự trong trang: biểu đồ (đóng #main-content) -> thanh thời gian -> footer."""
+    src = build_pages.__file__ and open(build_pages.__file__, encoding="utf-8").read()
+    assert 'f"</div>\\n{TIME_BAR}\\n{bottom}\\n</body>"' in src.replace("'", '"') or \
+           "TIME_BAR}\\n{bottom}" in src
+    doc = open("docs/index.html", encoding="utf-8").read()
+    i_close = doc.index("</div>\n<div id=\"vn-timebar\"")
+    i_footer = doc.index('class="vn-footer"')
+    assert i_close < i_footer, "thanh thời gian phải nằm trên footer"
+
+
+def test_timebar_js_uses_axis_range_not_data_filtering():
+    """Lọc bằng `xaxis.range` để zoom/pan + tooltip vẫn hoạt động, không cắt dữ liệu."""
+    js = build_pages.BOTTOM_SNIPPET
+    assert "function applyTimeRange(gdiv, lo, hi)" in js
+    assert "'xaxis.range'" in js and "'xaxis2.range'" in js
+    assert "function addMonths(" in js and "function clampDate(" in js
+    # phải áp lại khoảng sau khi đổi nhóm (Plotly.react dựng lại trục)
+    assert "reapplyTimeRange(gdiv)" in js
+    # và phải cập nhật khi đổi ngôn ngữ
+    assert "syncTimebarUI();" in js
+    # Enter = Áp dụng
+    assert "e.key === 'Enter'" in js
+
+
+def test_timebar_i18n_labels_present():
+    js = build_pages.BOTTOM_SNIPPET
+    for key in ("tbTitle", "tbModeRange", "tbModeSpan", "tbApply", "tbReset",
+                "tbErrOrder", "tbShowing"):
+        assert js.count(key + ":") == 2, f"{key} phải có ở cả vi và en"
+
+
+def test_js_date_padding_does_not_truncate():
+    """Hồi quy: ('0'+15).slice(0,2) === '01' -> ngày 15 thành 01 (bug của cả 'Accessed at').
+
+    Phải pad bằng `slice(-2)` ở MỌI chỗ (đồng hồ truy cập + thanh thời gian).
+    """
+    js = build_pages.BOTTOM_SNIPPET
+    code = js.split("<script>", 1)[-1]      # bỏ phần comment HTML/JS phía trên
+    assert ".slice(0, 2)" not in code, "pad2 dùng slice(0, 2) sẽ cắt cụt ngày/tháng > 9"
+    assert code.count(".slice(-2)") >= 2
