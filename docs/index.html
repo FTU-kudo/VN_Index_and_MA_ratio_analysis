@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Market Breadth: VN-Index &amp; MA Ratio Analysis (MA10, MA20, MA50, MA200)</title><meta charset="utf-8" /><style>
   :root {
     --bg-page: #ffffff;
@@ -25,40 +26,73 @@
     --control-border: #4b5563;
   }
   * { box-sizing: border-box; }
+  /* Khoá trục ngang: không cho trang rộng hơn viewport (nguyên nhân "thu nhỏ toàn trang"). */
   html, body {
-    margin: 0; padding: 0; height: 100vh; overflow: hidden;
+    margin: 0; padding: 0; width: 100%; max-width: 100%;
+    overflow-x: hidden; overflow-y: auto;
     background: var(--bg-page); color: var(--text-main);
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
     transition: background 0.2s, color 0.2s;
   }
-  body { display: flex; flex-direction: column; }
+  html { height: 100%; }
+  body {
+    min-height: 100%;
+    display: flex; flex-direction: column;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+    font-size: 14px; line-height: 1.45;
+  }
   #vn-topbar {
     flex-shrink: 0;
     display: flex; justify-content: space-between; align-items: center;
-    padding: 8px 20px; background: var(--bg-bar);
+    padding: 10px 16px; background: var(--bg-bar);
     border-bottom: 1px solid var(--border-color);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
-    font-size: 13px; flex-wrap: wrap; gap: 10px;
+    font-size: 14px; flex-wrap: wrap; gap: 10px 16px;
   }
-  .vn-ctrl-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .vn-ctrl-group {
+    display: flex; align-items: center; gap: 10px 14px;
+    flex-wrap: wrap; min-width: 0; max-width: 100%;
+  }
   .vn-select, .vn-btn {
-    padding: 4px 10px; border-radius: 6px;
+    padding: 5px 11px; border-radius: 6px;
     border: 1px solid var(--control-border);
     background: var(--control-bg); color: var(--text-main);
-    font-size: 12.5px; cursor: pointer;
+    font-family: inherit; font-size: 13.5px; line-height: 1.3; cursor: pointer;
+    max-width: 100%;
   }
+  .vn-select { max-width: min(46vw, 340px); }
   .vn-btn:hover { opacity: 0.85; }
-  #main-content {
-    flex: 1 1 auto; min-height: 0; overflow: hidden;
+  .vn-ma-label {
+    display: flex; align-items: center; gap: 4px;
+    cursor: pointer; user-select: none; font-size: 13.5px; white-space: nowrap;
   }
+  .vn-info { font-size: 13.5px; font-weight: 600; }
+  .vn-muted { color: var(--text-muted); font-size: 13px; }
+  #main-content {
+    flex: 1 1 auto; min-width: 0; width: 100%; max-width: 100%;
+    padding: 4px 8px 0;
+  }
+  /* Biểu đồ tự co giãn: cao 65vh nhưng không thấp hơn 520px và không cao quá 900px. */
   #main-content .js-plotly-plot,
   #main-content .plotly-graph-div {
-    height: 100% !important; width: 100% !important;
+    width: 100% !important;
+    height: clamp(520px, 65vh, 900px) !important;
   }
   .vn-footer {
-    flex-shrink: 0; text-align: center; padding: 8px 0 14px;
-    font-size: 11.5px; color: var(--text-footer);
+    flex-shrink: 0; text-align: center; padding: 10px 12px 16px;
+    font-size: 13px; color: var(--text-footer);
     background: var(--bg-footer); border-top: 1px solid var(--border-color);
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+  }
+  @media (max-width: 860px) {
+    #vn-topbar { padding: 8px 12px; font-size: 13px; gap: 8px 12px; }
+    .vn-select, .vn-btn { font-size: 13px; }
+    .vn-ma-label { font-size: 13px; }
+    #main-content { padding: 0; }
+    #main-content .js-plotly-plot,
+    #main-content .plotly-graph-div { height: clamp(520px, 70vh, 820px) !important; }
+  }
+  @media (max-width: 520px) {
+    .vn-info, .vn-muted { white-space: normal !important; }
+    .vn-select { max-width: 100%; }
   }
 </style>
 
@@ -67,28 +101,28 @@
 <div id="vn-topbar">
   <!-- Left: Sector/Index selector + MA checkboxes -->
   <div class="vn-ctrl-group">
-    <label for="vn-group-select" style="font-weight:600; color:var(--text-main);" id="lbl-group">Nhóm ngành:</label>
+    <label for="vn-group-select" class="vn-info" id="lbl-group">Nh&#243;m ng&#224;nh:</label>
     <select id="vn-group-select" class="vn-select"></select>
 
-    <span style="font-weight:600; color:var(--text-main); margin-left:6px;" id="lbl-ma">&#x2705; Đường MA:</span>
+    <span class="vn-info" style="margin-left:2px;" id="lbl-ma">&#x2705; &#272;&#432;&#7901;ng MA:</span>
 
-    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
-      <input type="checkbox" id="cb-ma10" checked style="width:15px;height:15px;cursor:pointer;accent-color:#17becf;">
+    <label class="vn-ma-label">
+      <input type="checkbox" id="cb-ma10" style="width:15px;height:15px;cursor:pointer;accent-color:#17becf;">
       <span style="color:#17becf;font-weight:700;">&#9644; MA10</span>
     </label>
 
-    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
+    <label class="vn-ma-label">
       <input type="checkbox" id="cb-ma20" checked style="width:15px;height:15px;cursor:pointer;accent-color:#d62728;">
       <span style="color:#d62728;font-weight:700;">&#9644; MA20</span>
     </label>
 
-    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
+    <label class="vn-ma-label">
       <input type="checkbox" id="cb-ma50" checked style="width:15px;height:15px;cursor:pointer;accent-color:#2ca02c;">
       <span style="color:#2ca02c;font-weight:700;">&#9644; MA50</span>
     </label>
 
-    <label style="display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none;">
-      <input type="checkbox" id="cb-ma200" checked style="width:15px;height:15px;cursor:pointer;accent-color:#ff7f0e;">
+    <label class="vn-ma-label">
+      <input type="checkbox" id="cb-ma200" style="width:15px;height:15px;cursor:pointer;accent-color:#ff7f0e;">
       <span style="color:#ff7f0e;font-weight:700;">&#9644; MA200</span>
     </label>
   </div>
@@ -97,8 +131,8 @@
   <div class="vn-ctrl-group">
     <button id="vn-theme-toggle" class="vn-btn" type="button">&#127769; Dark</button>
     <button id="vn-lang-toggle" class="vn-btn" type="button">&#127760; VI</button>
-    <div id="vn-index-info" style="font-size:13px; font-weight:600; white-space:nowrap;"></div>
-    <div style="color:var(--text-muted); font-size:12.5px; white-space:nowrap;">
+    <div id="vn-index-info" class="vn-info"></div>
+    <div class="vn-muted">
       &#128336;&nbsp;Accessed at:&nbsp;<strong><span id="vn-access-time">&#8211;</span></strong>
     </div>
   </div>
@@ -117,7 +151,7 @@
 </div>
 <!-- ── Injected by build_pages.py ── -->
 <div class="vn-footer">
-  &#128197;&nbsp;Data published at:&nbsp;<strong>03/12/2026 23:06:49</strong>&nbsp;(UTC+7)
+  &#128197;&nbsp;Data published at:&nbsp;<strong>03/12/2026 23:16:43</strong>&nbsp;(UTC+7)
   &nbsp;&mdash;&nbsp;&#169;&nbsp;FTU-Kudo
 </div>
 
@@ -207,15 +241,51 @@ window.BREADTH_DATA = {"dates": ["2021-06-25", "2021-06-28", "2021-06-29", "2021
     });
   }
 
+  /* Nhãn legend giờ là chuỗi ngắn ("MA20 (%)", "Tín hiệu Mua"...) nên KHÔNG thể dò trace
+     bằng tên gốc của plotly nữa. Mỗi trace được gắn một "role" ổn định (meta.role) và mọi
+     thao tác (restyle/ẩn hiện/đổi nhóm) đều dò theo role này. */
+  var KW_ROLE = {
+    'STOCKS > MA10':  'ma10',
+    'STOCKS > MA20':  'ma20',
+    'STOCKS > MA50':  'ma50',
+    'STOCKS > MA200': 'ma200',
+    'PTS, LEFT AXIS': 'index',
+    'BUY SIGNAL':     'buy',
+    'SELL SIGNAL':    'sell'
+  };
+
+  function roleOf(trace) {
+    if (trace.meta && typeof trace.meta === 'object' && trace.meta.role) return trace.meta.role;
+    var up = (trace.name || '').toUpperCase();
+    var m = up.match(/STOCKS > (MA\d+)/) || up.match(/^(MA\d+)\s*\(/);
+    if (m) return (m[1].indexOf('MA') === 0 ? m[1] : 'MA' + m[1]).toLowerCase();
+    if (/PTS, LEFT AXIS|\(ĐIỂM\)|\(PTS\)/.test(up)) return 'index';
+    if (up.indexOf('BUY') !== -1 || up.indexOf('MUA') !== -1) return 'buy';
+    if (up.indexOf('SELL') !== -1 || up.indexOf('BÁN') !== -1) return 'sell';
+    if (up.indexOf('FOREIGN') !== -1 || up.indexOf('NGOẠI') !== -1) return 'foreign';
+    return '';
+  }
+
+  /* Gắn role cho từng trace, chạy đúng một lần (trước mọi thao tác restyle/đổi tên). */
+  function tagTraces(gdiv) {
+    if (!gdiv || !gdiv.data || gdiv._rolesTagged) return;
+    var metas = [];
+    var any = false;
+    gdiv.data.forEach(function (trace) {
+      var r = roleOf(trace);
+      var m = (trace.meta && typeof trace.meta === 'object') ? trace.meta : {};
+      if (r && m.role !== r) { m = Object.assign({}, m, { role: r }); any = true; }
+      metas.push(m);
+    });
+    if (any) Plotly.restyle(gdiv, { meta: metas });
+    gdiv._rolesTagged = true;
+  }
+
   function findTraceIndices(gdiv, kw) {
+    var want = KW_ROLE[kw] || String(kw).toLowerCase();
     var indices = [];
     (gdiv.data || []).forEach(function (trace, i) {
-      if (!trace.name) return;
-      var name = trace.name.toUpperCase();
-      var pos = name.indexOf(kw);
-      if (pos === -1) return;
-      var after = name[pos + kw.length];
-      if (!after || !/\d/.test(after)) indices.push(i);
+      if (roleOf(trace) === want) indices.push(i);
     });
     return indices;
   }
@@ -253,6 +323,7 @@ window.BREADTH_DATA = {"dates": ["2021-06-25", "2021-06-28", "2021-06-29", "2021
 
   function updateGroupChart(gdiv, groupCode) {
     if (!window.BREADTH_DATA || !window.BREADTH_DATA.groups || !window.BREADTH_DATA.groups[groupCode]) return;
+    tagTraces(gdiv);
     var gData = window.BREADTH_DATA.groups[groupCode];
     var dates = window.BREADTH_DATA.dates;
     var maKeys = [
@@ -289,6 +360,100 @@ window.BREADTH_DATA = {"dates": ["2021-06-25", "2021-06-28", "2021-06-29", "2021
     applyLayout(gdiv);
   }
 
+  /* Nhãn legend ngắn, dễ quét mắt: "MA10 (%)" thay vì "Percentage of Stocks > MA10 (%, right axis)". */
+  var SHORT_NAMES = {
+    vi: {
+      idx: '{IDX} (Điểm)',
+      ma: function (k) { return k + ' (%)'; },
+      buy: 'Tín hiệu Mua',
+      sell: 'Tín hiệu Bán',
+      foreign: 'Khối ngoại (tỷ đ)'
+    },
+    en: {
+      idx: '{IDX} (Pts)',
+      ma: function (k) { return k + ' (%)'; },
+      buy: 'Buy Signal',
+      sell: 'Sell Signal',
+      foreign: 'Foreign Net (bn)'
+    }
+  };
+
+  /* Độ dày đường: VN-Index nổi bật (2.5), các đường MA mảnh (1.4). */
+  var LINE_WIDTH = { index: 2.5, ma: 1.4 };
+
+  function restyleTraces(gdiv) {
+    if (!gdiv || !gdiv.data) return;
+    var sn = SHORT_NAMES[currentLang] || SHORT_NAMES.vi;
+    var idxLabel = indexLabel(currentGroup);
+    var names = [];
+    var maWidths = [], maIdxs = [];
+    var idxWidths = [], idxIdxs = [];
+
+    gdiv.data.forEach(function (trace, i) {
+      var role = roleOf(trace);
+      var newName = trace.name || '';
+
+      if (role === 'index') {
+        newName = sn.idx.replace('{IDX}', idxLabel);
+        idxIdxs.push(i); idxWidths.push(LINE_WIDTH.index);
+      } else if (/^ma\d+$/.test(role)) {
+        newName = sn.ma(role.toUpperCase());
+        maIdxs.push(i); maWidths.push(LINE_WIDTH.ma);
+      } else if (role === 'buy') {
+        newName = sn.buy;
+      } else if (role === 'sell') {
+        newName = sn.sell;
+      } else if (role === 'foreign') {
+        newName = sn.foreign;
+      }
+
+      names.push(newName);
+    });
+
+    var changed = [];
+    gdiv.data.forEach(function (t, i) {
+      if (names[i] !== (t.name || '')) changed.push(i);
+    });
+    if (changed.length) {
+      Plotly.restyle(gdiv, { name: changed.map(function (i) { return names[i]; }) }, changed);
+    }
+    if (idxIdxs.length) Plotly.restyle(gdiv, { 'line.width': idxWidths }, idxIdxs);
+    if (maIdxs.length) Plotly.restyle(gdiv, { 'line.width': maWidths }, maIdxs);
+  }
+
+  /* Đồng bộ checkbox MA với trạng thái visible của trace (legend cũng bấm được). */
+  function syncMaCheckboxes(gdiv) {
+    [
+      { id: 'cb-ma10',  kw: 'STOCKS > MA10'  },
+      { id: 'cb-ma20',  kw: 'STOCKS > MA20'  },
+      { id: 'cb-ma50',  kw: 'STOCKS > MA50'  },
+      { id: 'cb-ma200', kw: 'STOCKS > MA200' }
+    ].forEach(function (ma) {
+      var cb = document.getElementById(ma.id);
+      if (!cb) return;
+      var idxs = findTraceIndices(gdiv, ma.kw);
+      if (!idxs.length) return;
+      cb.checked = gdiv.data[idxs[0]].visible !== 'legendonly' && gdiv.data[idxs[0]].visible !== false;
+    });
+  }
+
+  /* Mặc định chỉ bật VN-Index + MA20 + MA50; MA10 / MA200 để "legendonly". */
+  function applyMaVisibility(gdiv) {
+    [
+      { id: 'cb-ma10',  kw: 'STOCKS > MA10'  },
+      { id: 'cb-ma20',  kw: 'STOCKS > MA20'  },
+      { id: 'cb-ma50',  kw: 'STOCKS > MA50'  },
+      { id: 'cb-ma200', kw: 'STOCKS > MA200' }
+    ].forEach(function (ma) {
+      var cb = document.getElementById(ma.id);
+      if (!cb) return;
+      var idxs = findTraceIndices(gdiv, ma.kw);
+      if (idxs.length) {
+        Plotly.restyle(gdiv, { visible: cb.checked ? true : 'legendonly' }, idxs);
+      }
+    });
+  }
+
   function applyLayout(gdiv) {
     var t = I18N[currentLang];
     var grpName = (GROUP_LABELS[currentGroup] && GROUP_LABELS[currentGroup][currentLang]) || currentGroup;
@@ -298,15 +463,42 @@ window.BREADTH_DATA = {"dates": ["2021-06-25", "2021-06-28", "2021-06-29", "2021
     Plotly.relayout(gdiv, {
       'title.text': t.titlePrefix.replace(/VN-Index/g, indexLabel(currentGroup)) + ' — ' + grpName,
       'title.font.color': fg,
+      'title.font.size': 18,
+      'title.x': 0.01,
+      'title.xanchor': 'left',
       'paper_bgcolor': bg,
       'plot_bgcolor': bg,
       'font.color': fg,
+      'font.size': 13,
       'xaxis.title.text': t.xAxis,
       'xaxis.gridcolor': grid,
       'yaxis.title.text': t.yLeft.replace(/VN-Index/g, indexLabel(currentGroup)),
       'yaxis2.title.text': t.yRight,
-      'yaxis2.gridcolor': grid
+      'yaxis2.gridcolor': grid,
+      /* Legend nằm TRÊN vùng vẽ, không bao giờ đè lên nhãn trục X. */
+      'legend.orientation': 'h',
+      'legend.yanchor': 'bottom',
+      'legend.y': 1.02,
+      'legend.xanchor': 'left',
+      'legend.x': 0,
+      'legend.font.size': 13,
+      'legend.itemwidth': 30,
+      'margin.t': 96,
+      'margin.b': 64,
+      'margin.l': 8,
+      'margin.r': 8,
+      'xaxis.automargin': true,
+      'yaxis.automargin': true,
+      'yaxis2.automargin': true,
+      'xaxis.tickfont.size': 12,
+      'yaxis.tickfont.size': 12,
+      'yaxis2.tickfont.size': 12,
+      /* Bỏ logo Plotly ở góc biểu đồ cho gọn (nút zoom/về mặc định vẫn giữ). */
+      'modebar.remove': ['logo']
     });
+    tagTraces(gdiv);
+    restyleTraces(gdiv);
+    syncMaCheckboxes(gdiv);
   }
 
   function applyUI(gdiv) {
@@ -367,6 +559,17 @@ window.BREADTH_DATA = {"dates": ["2021-06-25", "2021-06-28", "2021-06-29", "2021
         langBtn.addEventListener('click', function () {
           currentLang = (currentLang === 'vi') ? 'en' : 'vi';
           applyUI(gd);
+        });
+      }
+
+      tagTraces(gd);
+      // Trạng thái ban đầu: MA10/MA200 ẩn ("legendonly") theo checkbox mặc định.
+      applyMaVisibility(gd);
+
+      // Bấm vào legend cũng bật/tắt -> cập nhật lại checkbox cho khớp.
+      if (typeof gd.on === 'function') {
+        gd.on('plotly_legendclick', function () {
+          setTimeout(function () { syncMaCheckboxes(gd); }, 60);
         });
       }
 

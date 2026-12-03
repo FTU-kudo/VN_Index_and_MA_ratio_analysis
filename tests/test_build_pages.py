@@ -110,3 +110,107 @@ def test_docs_index_has_escaped_title_and_doctype():
     head_chunk = head_chunk[: head_chunk.index("</head>")] if "</head>" in head_chunk else head_chunk
     assert "<!DOCTYPE html>" in head_chunk[:200]
     assert " & " not in head_chunk, "còn `&` trần trong <head> -> nguy cơ lỗi entity"
+
+
+# ── Responsive / UI-UX (12/2026) ───────────────────────────────────────────────
+# Bối cảnh: thiếu <meta name="viewport"> khiến mobile/tablet render ở layout ~980px
+# rồi thu nhỏ cả trang; và legend đặt y=-0.22 đè lên nhãn trục X "Thời gian".
+
+def _built():
+    return build_pages.set_page_title(_plotly_like_html(), build_pages.PAGE_TITLE)
+
+
+def test_viewport_meta_is_injected_into_head():
+    html = build_pages.ensure_head_meta(_built())
+    head = html[html.index("<head"):html.index("</head>")]
+    assert 'name="viewport"' in head
+    assert "width=device-width, initial-scale=1.0" in head
+
+
+def test_viewport_meta_is_idempotent():
+    once = build_pages.ensure_head_meta(_built())
+    twice = build_pages.ensure_head_meta(once)
+    head = twice[twice.index("<head"):twice.index("</head>")]
+    assert head.count('name="viewport"') == 1
+
+
+def test_viewport_meta_not_added_outside_head():
+    html = build_pages.ensure_head_meta(_built())
+    assert html[html.index("</head>"):].count('name="viewport"') == 0
+
+
+def test_css_has_no_page_shrinking_hacks():
+    css = build_pages.STYLE_BLOCK
+    assert "transform: scale" not in css, "transform: scale làm thu nhỏ toàn trang"
+    assert "width: 1920" not in css
+    assert "overflow-x: hidden" in css
+    # body không còn height:100vh + overflow:hidden (cắt nội dung trên mobile)
+    assert "height: 100vh" not in css
+
+
+def test_css_chart_height_is_responsive():
+    css = build_pages.STYLE_BLOCK
+    assert "clamp(520px, 65vh, 900px)" in css, "biểu đồ phải co giãn theo viewport"
+
+
+def test_css_min_font_sizes():
+    css = build_pages.STYLE_BLOCK
+    assert "font-size: 14px" in css           # text nền
+    assert "font-size: 13.5px" in css          # control
+    assert "font-size: 11.5px" not in css, "chữ footer 11.5px quá nhỏ"
+    assert "@media (max-width: 860px)" in css  # có breakpoint mobile
+
+
+def test_topbar_uses_flex_wrap_and_short_labels():
+    tb = build_pages.TOP_BAR
+    assert "vn-ctrl-group" in tb
+    assert "vn-ma-label" in tb, "checkbox MA nên dùng class thay vì inline style"
+
+
+def test_default_visible_ma_is_20_and_50_only():
+    tb = build_pages.TOP_BAR
+    for cb_id, should_be_checked in (
+        ("cb-ma10", False), ("cb-ma20", True),
+        ("cb-ma50", True), ("cb-ma200", False),
+    ):
+        seg = tb[tb.index(f'id="{cb_id}"'):]
+        seg = seg[: seg.index(">")]
+        assert ("checked" in seg) is should_be_checked, cb_id
+
+
+def test_legend_is_above_plot_not_over_xaxis_title():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "'legend.yanchor': 'bottom'" in js
+    assert "'legend.y': 1.02" in js
+    assert "'legend.orientation': 'h'" in js
+    assert "-0.22" not in js, "legend.y âm sẽ đè lên nhãn trục X"
+    assert "'margin.b': 64" in js
+    assert "'xaxis.automargin': true" in js
+
+
+def test_legend_and_tick_fonts_at_least_12px():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "'legend.font.size': 13" in js
+    assert "'xaxis.tickfont.size': 12" in js
+    assert "'yaxis.tickfont.size': 12" in js
+
+
+def test_short_legend_labels_and_line_widths():
+    js = build_pages.BOTTOM_SNIPPET
+    assert "var SHORT_NAMES" in js
+    assert "ma: function (k) { return k + ' (%)'; }" in js
+    assert "index: 2.5" in js     # VN-Index đậm
+    assert "ma: 1.4" in js        # MA mảnh
+
+
+def test_docs_index_is_responsive():
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(root, "docs", "index.html")
+    if not os.path.exists(path):
+        pytest.skip("docs/index.html chưa được build")
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        head_chunk = fh.read(200_000)
+    head_chunk = head_chunk[: head_chunk.index("</head>")]
+    assert 'name="viewport"' in head_chunk
+    assert "transform: scale" not in head_chunk
+    assert "clamp(520px, 65vh, 900px)" in head_chunk
