@@ -2,6 +2,45 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.3.0] - 03/12/2026 — Sửa lỗi UI/UX: responsive + legend đè nhãn trục X
+
+### 🔧 Responsive / thu nhỏ trang
+- Thêm `<meta name="viewport" content="width=device-width, initial-scale=1.0">` vào `<head>`
+  (`ensure_head_meta()`). Trước đây thiếu meta này nên mobile/tablet render ở layout ~980px
+  rồi **thu nhỏ toàn trang**, chữ điều khiển và biểu đồ bé tí.
+- Bỏ `height: 100vh; overflow: hidden` trên `html, body` (cắt nội dung trên màn hình thấp);
+  thêm `width/max-width: 100%`, `overflow-x: hidden`, `text-size-adjust: 100%`.
+- Thanh filter: `flex-wrap: wrap` + `gap: 10px 16px`, control dùng `max-width`, bỏ
+  `white-space: nowrap` cứng ở màn hình ≤520px; thêm breakpoint 860px và 520px.
+- Chuẩn hoá cỡ chữ: body 14px, control 13.5px, footer 13px (trước là 11.5px), tiêu đề biểu đồ 18px.
+- Không có `transform: scale(...)` hay fixed width lớn trong code (đã kiểm tra, có test chặn).
+
+### 📊 Legend đè lên nhãn trục X
+- `legend`: `orientation: "h"`, `yanchor: "bottom"`, `y: 1.02`, `xanchor: "left"`, `x: 0`
+  → legend nằm **trên** vùng vẽ, không bao giờ đè lên `xaxis.title` ("Thời gian").
+- `margin`: `t: 96` (chừa chỗ legend), `b: 64`; bật `automargin: true` cho `xaxis`, `yaxis`, `yaxis2`.
+- Cỡ chữ: `legend.font.size: 13`, `xaxis/yaxis/yaxis2.tickfont.size: 12`, `font.size: 13`.
+- Áp dụng ở cả nguồn (`analysis.py` lúc build chart) và runtime (`build_pages.py` `applyLayout`).
+
+### 🎨 Trải nghiệm đọc biểu đồ
+- Chiều cao biểu đồ: `clamp(520px, 65vh, 900px)` (mobile: `clamp(520px, 70vh, 820px)`), đã có
+  `responsive: true` trong config.
+- Legend rút gọn: `VN-Index (Điểm)`, `MA10 (%)` … `MA200 (%)`, `Tín hiệu Mua`, `Tín hiệu Bán`,
+  `Khối ngoại (tỷ đ)` (bản EN tương ứng) — thay cho
+  `Percentage of Stocks > MA10 (%, right axis)`.
+- Đường VN-Index `width: 2.5`, các đường MA `width: 1.4`.
+- Mặc định chỉ bật **VN-Index + MA20 + MA50**; MA10 / MA200 ở trạng thái `legendonly`
+  (checkbox tương ứng bỏ tick). Bấm legend hay checkbox đều đồng bộ hai chiều.
+- Gỡ logo Plotly khỏi modebar (`modebar.remove: ['logo']`).
+- Đổi tên trace giờ dò theo `meta.role` ổn định (`tagTraces`) thay vì so khớp chuỗi tên,
+  nên việc đổi nhóm / đổi ngôn ngữ không còn phụ thuộc nhãn hiển thị.
+
+### ✅ Test
+- `tests/test_build_pages.py`: +12 test (viewport idempotent & chỉ trong `<head>`, không
+  `transform: scale`, chiều cao `clamp`, cỡ chữ tối thiểu, checkbox MA mặc định, vị trí legend,
+  font legend/tick ≥12px, nhãn ngắn + độ dày đường, artifact `docs/index.html`).
+- Tổng: **107 passed**.
+
 ## [1.2.4] - 03/12/2026 — Sửa banner đỏ "Unexpected token inside entity" trên trang GitHub Pages
 
 - **Triệu chứng**: https://ftu-kudo.github.io/VN_Index_and_MA_ratio_analysis/ hiện hộp đỏ

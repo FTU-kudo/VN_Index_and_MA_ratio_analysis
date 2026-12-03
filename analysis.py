@@ -462,7 +462,7 @@ def plot_market_breadth(
             customdata=df[["idx_open", "idx_high", "idx_low", "idx_volume"]].to_numpy() if all(c in df.columns for c in ("idx_open", "idx_high", "idx_low", "idx_volume")) else None,
             hovertemplate=INDEX_HOVER.format(label="VN-Index"),
             mode="lines" if df["VNINDEX"].notna().sum() > 30 else "lines+markers",
-            line=dict(color="purple", width=2),
+            line=dict(color="purple", width=2.5),
         ),
         row=1 if has_foreign else None,
         col=1 if has_foreign else None,
@@ -480,7 +480,7 @@ def plot_market_breadth(
                 x=buy_signals["time"],
                 y=buy_signals["VNINDEX"],
                 mode="markers",
-                name="Buy Signal (MA20>MA50 + Foreign>=0)",
+                name="Tín hiệu Mua (MA20>MA50, ngoại ≥ 0)",
                 marker=dict(symbol="triangle-up", size=10, color="green"),
             ),
             row=1 if has_foreign else None,
@@ -494,7 +494,7 @@ def plot_market_breadth(
                 x=sell_signals["time"],
                 y=sell_signals["VNINDEX"],
                 mode="markers",
-                name="Sell Signal (MA20<MA50 + Foreign<=0)",
+                name="Tín hiệu Bán (MA20<MA50, ngoại ≤ 0)",
                 marker=dict(symbol="triangle-down", size=10, color="crimson"),
             ),
             row=1 if has_foreign else None,
@@ -520,8 +520,8 @@ def plot_market_breadth(
             plotly_go.Scatter(
                 x=df["time"],
                 y=df[ma],
-                name=f"Percentage of Stocks > {names[ma]} (%, right axis)",
-                line=dict(color=colors[ma], width=1),
+                name=f"{names[ma]} (% cổ phiếu vượt MA)",
+                line=dict(color=colors[ma], width=1.4),
             ),
             row=1 if has_foreign else None,
             col=1 if has_foreign else None,
@@ -543,16 +543,28 @@ def plot_market_breadth(
         )
         fig.update_yaxes(title_text="Foreign Net Val", row=2, col=1)
 
+    # Legend đặt TRÊN vùng vẽ (y=1.02) để không bao giờ đè lên nhãn trục X "Thời gian";
+    # margin.t chừa chỗ cho legend, margin.b vừa đủ cho nhãn trục X.
     fig.update_layout(
-        title=title,
-        title_font_size=22,
-        font=dict(family="Inter, Roboto, Arial, sans-serif"),
-        legend=dict(orientation="h", yanchor="bottom", y=-0.22, xanchor="center", x=0.5),
+        title=dict(text=title, x=0.01, xanchor="left", font=dict(size=18)),
+        font=dict(family="Inter, Roboto, Arial, sans-serif", size=13, color="#222222"),
+        legend=dict(
+            orientation="h",
+            yanchor="bottom", y=1.02,
+            xanchor="left", x=0,
+            font=dict(size=13),
+            itemwidth=30,
+            bgcolor="rgba(255,255,255,0.85)",
+            bordercolor="rgba(0,0,0,0.08)",
+            borderwidth=1,
+        ),
         xaxis_title="Timeline",
         hovermode="x unified",
         template="plotly_white",
-        margin=dict(l=50, r=50, t=80, b=150),
+        margin=dict(l=8, r=8, t=96, b=64),
     )
+    fig.update_xaxes(automargin=True, tickfont=dict(size=12), title_font=dict(size=13))
+    fig.update_layout(autosize=True)
 
     fig.update_yaxes(
         title_text="VN-Index (Points)",
@@ -560,6 +572,9 @@ def plot_market_breadth(
         col=1 if has_foreign else None,
         secondary_y=False,
         showgrid=False,
+        automargin=True,
+        tickfont=dict(size=12),
+        title_font=dict(size=13),
     )
     fig.update_yaxes(
         title_text="Percentage (%)",
@@ -572,10 +587,13 @@ def plot_market_breadth(
         gridcolor="gray",
         gridwidth=0.5,
         griddash="dot",
+        automargin=True,
+        tickfont=dict(size=12),
+        title_font=dict(size=13),
     )
 
     os.makedirs(os.path.dirname(output_file) or ".", exist_ok=True)
-    fig.write_html(output_file)
+    fig.write_html(output_file, auto_open=False, config={"responsive": True, "displaylogo": False})
     print(f"Đã lưu HTML (không credit): {output_file}")
 
     fig_pdf = copy.deepcopy(fig)
