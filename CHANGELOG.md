@@ -2,6 +2,22 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.9.0] - 04/12/2026 — Workflow backfill toàn bộ lịch sử chỉ số (2010 → hiện tại)
+
+### 📚 Historical OHLCV full backfill
+- Thêm workflow thủ công `.github/workflows/full_index_history.yml`, yêu cầu xác nhận rõ `yes`
+  và chỉ chạy khi dispatch trên `main`; timeout 90 phút, khóa chung `data-commit`.
+- Chạy `scripts/fetch_index_ohlcv.py --full` cho toàn bộ mã chỉ số/nhóm được cấu hình; upsert
+  không xoá dòng cũ, ghi atomically, commit CSV + fetch report.
+- Báo cáo từng mã gồm ngày yêu cầu, ngày bar đầu tiên thực tế, ngày cuối, số dòng và tình trạng.
+- Full refresh VN100 bắt đầu từ ngày cơ sở `2014-01-24` theo thông tin người dùng cung cấp;
+  các mã khác yêu cầu từ `2010-01-01` và Yuanta trả về lịch sử từ bar được ghi nhận đầu tiên.
+- README có hướng dẫn chạy Action tối nay và kiểm tra kết quả ngày mai.
+
+### 🧪 Test
+- +2 test start date (VN100 inception; các mã khác giữ mốc sàn 2010; ngày override sau inception vẫn được tôn trọng).
+- Test suite đầy đủ sẽ chạy trước khi merge.
+
 ## [1.8.0] - 04/12/2026 — Nhãn "Truy cập lúc" + ngày dữ liệu mới nhất
 
 ### 🕐 Nhãn thời gian truy cập

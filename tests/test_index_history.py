@@ -62,6 +62,34 @@ def test_store_full_then_incremental(tmp_path):
     assert c.session.get.call_args.kwargs["params"]["from"] > 1262278800        # lần sau: chỉ tải bù
     assert len(st2.ohl) == 40                                                   # idempotent
 
+def test_full_history_uses_vn100_inception_and_2010_floor_for_other_indices(tmp_path):
+    """Backfill toàn bộ: VN100 bắt đầu từ 24/01/2014; chỉ số khác xin từ 2010, API trả bar đầu tiên."""
+    calls = []
+    client = MagicMock()
+    def history(code, from_date="2010-01-01", to_date=None):
+        calls.append((code, from_date))
+        return pd.DataFrame({"time": [pd.Timestamp(from_date).date()], "code": [code],
+                             "open": [1.0], "high": [1.0], "low": [1.0], "close": [1.0],
+                             "volume": [1.0]})
+    client.get_index_history.side_effect = history
+    st = IndexStore(str(tmp_path / "history.csv"))
+    st.update_from_history(client, ["VN100", "VNINDEX"], force_full=True)
+    assert calls == [("VN100", "2014-01-24"), ("VNINDEX", "2010-01-01")]
+    assert st.stats["VN100"]["from"] == "2014-01-24"
+    assert st.stats["VNINDEX"]["from"] == "2010-01-01"
+
+
+def test_user_from_date_later_than_inception_is_respected(tmp_path):
+    calls = []
+    client = MagicMock()
+    client.get_index_history.side_effect = lambda code, start, to=None: (
+        calls.append((code, start)) or pd.DataFrame({"time": [pd.Timestamp(start).date()], "code": [code],
+            "open": [1.0], "high": [1.0], "low": [1.0], "close": [1.0], "volume": [1.0]}))
+    IndexStore(str(tmp_path / "history.csv")).update_from_history(
+        client, ["VN100"], full_from="2015-01-01", force_full=True)
+    assert calls == [("VN100", "2015-01-01")]
+
+
 def test_today_before_close_is_provisional_not_persisted(tmp_path):
     now = datetime.now(VN_TZ)
     if now.hour >= 15:

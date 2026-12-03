@@ -104,8 +104,20 @@ Safety properties (all covered by `tests/test_backfill.py`):
 | Audit trail | `data/index_backfill_report.json` (per-code added/updated/status + missing-date lists before/after) |
 | Dry run | `--dry-run` prints the plan and writes nothing |
 
-On GitHub Actions: **Actions → “Backfill Index OHLCV (re-sync sau khi Yuanta đổi API)” → Run workflow**
-(`dry_run` defaults to `true` → set it to `false` to commit the repair). The workflow runs the unit tests first.
+On GitHub Actions, the dedicated one-time initial/full history workflow is:
+
+1. Open **Actions → “Full Historical Index OHLCV (2010 → latest)” → Run workflow**.
+2. Select branch **`main`** and set `confirm_full_backfill` to **`yes`**. The job is skipped on other branches or without explicit confirmation.
+3. The workflow probes Yuanta, requests all configured index histories through the current date, logs the per-index requested start / first returned day / last returned day / row count, then commits `data/index_ohlcv.csv` and `data/index_fetch_report.json` to `main`.
+4. Review the run summary and committed JSON report the next morning. If any index is missing or has `no_data`, inspect the Yuanta probe diagnostics before treating the backfill as complete.
+
+The fetch is an **upsert, not a delete/rewrite**: existing rows are preserved unless the API returns the same `(date, code)`, in which case the newer OHLCV wins. Writes are atomic. A dedicated workflow has a 90-minute timeout and uses the repository's `data-commit` concurrency group to avoid colliding with the daily updater.
+
+### Historical start dates
+
+The full loader requests history from `2010-01-01` for all configured indices. Yuanta returns only the dates for which each index has actually been recorded, so indices created later begin at their first returned bar rather than receiving fabricated pre-inception rows. The explicitly supplied VN100 inception/base date is `2014-01-24`, and full refresh requests for VN100 start at that date. The Actions report records the requested start and actual first bar separately for each code; inspect these fields to validate the result.
+
+The existing **“Fetch Index OHLCV (Yuanta TradingView)”** workflow remains the daily incremental updater. Its `full` input can also force a complete refresh, but for the planned one-time operation use the dedicated workflow above so the confirmation, coverage summary, and report are easy to find.
 
 ### Unit conventions (important)
 

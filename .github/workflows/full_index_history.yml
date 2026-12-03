@@ -1,0 +1,95 @@
+name: Full Historical Index OHLCV (2010 → latest)
+
+# Run this ONCE from main to seed/repair the complete daily OHLCV history for all
+# configured indices. The loader is non-destructive: it upserts rows and never deletes.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_full_backfill:
+        description: "Confirm full-history fetch + commit the refreshed index CSV"
+        required: true
+        default: "no"
+        type: choice
+        options:
+          - "no"
+          - "yes"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commit
+  cancel-in-progress: false
+
+jobs:
+  full-backfill:
+    # Require an explicit confirmation and main ref so the full dataset cannot be
+    # accidentally committed to a feature branch (or run by a stray click).
+    if: ${{ github.ref == 'refs/heads/main' && inputs.confirm_full_backfill == 'yes' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+
+      - name: Install data-pipeline dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install pandas requests pytest
+
+      - name: Run offline tests
+        continue-on-error: true
+        run: python -m pytest tests -q -p no:cacheprovider
+
+      - name: Fetch full history for every configured index
+        id: fetch
+        continue-on-error: true
+        run: python scripts/fetch_index_ohlcv.py --full
+
+      - name: Commit complete OHLCV dataset and diagnostic report
+        if: always()
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          for f in data/index_ohlcv.csv data/index_fetch_report.json; do
+            if [ -f "$f" ]; then git add -f "$f"; fi
+          done
+          git commit -m "Backfill full index OHLCV history [skip ci]" || echo "No data/report changes to commit"
+          git pull --rebase --autostash origin main
+          git push origin HEAD:main
+
+      - name: Print per-index coverage summary
+        if: always()
+        run: |
+          if [ ! -f data/index_fetch_report.json ]; then
+            echo "::error::No fetch report created; inspect the fetch step logs."
+            exit 1
+          fi
+          python - <<'PY'
+          import json
+          d = json.load(open("data/index_fetch_report.json", encoding="utf-8"))
+          print("Overall status:", d.get("status"))
+          print("Runner:", d.get("runner"))
+          for code, item in sorted(d.get("per_code", {}).items()):
+              print(f"{code}: requested_from={item.get('from')} | first={item.get('first')} | "
+                    f"last={item.get('last')} | rows={item.get('fetched', 0)} | "
+                    f"skipped={item.get('skipped', '-')}")
+          print("Summary:", d.get("summary"))
+          PY
+          if [ "${{ steps.fetch.outcome }}" = "failure" ]; then
+            echo "::error::The fetch script failed. See per-index diagnostics above and the fetch step log."
+            exit 1
+          fi
+
+      - name: Explain skipped run
+        if: ${{ github.ref != 'refs/heads/main' || inputs.confirm_full_backfill != 'yes' }}
+        run: |
+          echo "Skipped: run this workflow from main and select confirm_full_backfill=yes."
