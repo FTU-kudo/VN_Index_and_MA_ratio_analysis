@@ -376,6 +376,39 @@ window.BREADTH_DATA = {groups_json};
     el.textContent = txt;
   }
 
+  /* ── Layout nền cho Plotly.react ───────────────────────────────────────────────
+     Plotly.react() với một layout KHÔNG đầy đủ sẽ RESET mọi thuộc tính không được
+     truyền vào: yaxis.domain / yaxis2.domain về [0,1] -> 2 tầng chồng lên nhau và
+     đường chỉ số biến mất. Vì vậy phải dựng layout từ layout hiện tại của biểu đồ. */
+  var AXIS_KEYS = ['xaxis', 'xaxis2', 'yaxis', 'yaxis2', 'yaxis3'];
+
+  function cloneLayout(gdiv) {
+    var src = (gdiv && gdiv.layout) || {};
+    var out = {};
+    try { out = JSON.parse(JSON.stringify(src)); } catch (e) { out = {}; }
+
+    /* Dự phòng: nếu vì lý do nào đó layout hiện tại thiếu domain 2 tầng, khôi phục
+       đúng tỉ lệ 60/40 (khớp với analysis.plot_market_breadth). */
+    var hasTwoTiers = out.yaxis2 && Array.isArray(out.yaxis2.domain) &&
+      out.yaxis2.domain[1] < 1 && out.yaxis && out.yaxis.domain[0] > 0.2;
+    if (!hasTwoTiers) {
+      out.yaxis = Object.assign({}, out.yaxis, { domain: [0.418, 1.0] });
+      out.yaxis2 = Object.assign({}, out.yaxis2, { domain: [0.0, 0.388] });
+    }
+    AXIS_KEYS.forEach(function (k) {
+      if (out[k]) {
+        delete out[k].autorange;      /* để Plotly tự tính lại theo dữ liệu mới */
+        delete out[k].range;          /* nhưng giữ nguyên range của yaxis2 (0–100) */
+      }
+    });
+    if (out.yaxis2) out.yaxis2.range = [0, 100];
+
+    /* Bỏ uirevision cũ của từng trục: uirevision cố định ở cấp layout là đủ,
+       uirevision riêng của trục sẽ khoá luôn autorange -> trục không cập nhật theo nhóm mới. */
+    AXIS_KEYS.forEach(function (k) { if (out[k]) delete out[k].uirevision; });
+    return out;
+  }
+
   /* ── Đổi nhóm ngành: cập nhật bằng Plotly.react (mượt, không nhấp nháy) ─────── */
   function updateGroupChart(gdiv, groupCode) {
     if (!window.BREADTH_DATA || !window.BREADTH_DATA.groups || !window.BREADTH_DATA.groups[groupCode]) return;
@@ -453,19 +486,23 @@ window.BREADTH_DATA = {groups_json};
       });
     }
 
-    /* uirevision cố định theo nhóm -> giữ nguyên mức zoom khi đổi nhóm khác. */
-    var layout = {
-      uirevision: 'breadth',   /* cố định -> giữ nguyên zoom khi đổi nhóm, không giật khung */
-      'title.text': (I18N[currentLang].titlePrefix || '').replace(/VN-Index/g, label),
-      'title.font.color': isDark ? '#f3f4f6' : '#222222',
-      'xaxis.title.text': I18N[currentLang].xAxis,
-      'yaxis.title.text': I18N[currentLang].yLeft.replace(/VN-Index/g, label),
-      'yaxis2.title.text': I18N[currentLang].yRight,
-      'yaxis2.range': [0, 100]
-    };
-
+    /* Layout dựng từ layout HIỆN TẠI -> giữ domain 2 tầng, màu nền, margin, legend... */
+    var layout = cloneLayout(gdiv);
     var grpName = (GROUP_LABELS[groupCode] && GROUP_LABELS[groupCode][currentLang]) || groupCode;
-    layout['title.text'] = layout['title.text'] + ' — ' + grpName;
+
+    layout.uirevision = 'breadth';      /* cố định -> giữ zoom khi đổi nhóm */
+    layout.title = Object.assign({}, layout.title, {
+      text: (I18N[currentLang].titlePrefix || '').replace(/VN-Index/g, label) + ' — ' + grpName,
+      font: Object.assign({}, (layout.title || {}).font, { color: isDark ? '#f3f4f6' : '#222222' })
+    });
+    layout.xaxis = Object.assign({}, layout.xaxis, { title: { text: '' } });
+    layout.xaxis2 = Object.assign({}, layout.xaxis2, { title: { text: I18N[currentLang].xAxis } });
+    layout.yaxis = Object.assign({}, layout.yaxis, {
+      title: { text: I18N[currentLang].yLeft.replace(/VN-Index/g, label) }
+    });
+    layout.yaxis2 = Object.assign({}, layout.yaxis2, {
+      title: { text: I18N[currentLang].yRight }, range: [0, 100]
+    });
 
     Plotly.react(gdiv, traces, layout, { responsive: true, displaylogo: false });
 
@@ -537,8 +574,11 @@ window.BREADTH_DATA = {groups_json};
       'plot_bgcolor': bg,
       'font.color': fg,
       'font.size': 13,
-      'xaxis.title.text': t.xAxis,
+      /* shared_xaxes: chỉ tầng dưới cùng hiện nhãn trục X */
+      'xaxis.title.text': '',
       'xaxis.gridcolor': grid,
+      'xaxis2.title.text': t.xAxis,
+      'xaxis2.gridcolor': grid,
       'yaxis.title.text': t.yLeft.replace(/VN-Index/g, indexLabel(currentGroup)),
       'yaxis2.title.text': t.yRight,
       'yaxis2.range': [0, 100],

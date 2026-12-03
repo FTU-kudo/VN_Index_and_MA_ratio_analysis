@@ -222,7 +222,7 @@ def test_js_remembers_ma_visibility_across_groups():
     assert "maVisible[m.role] = !!cb.checked" in js
     # đổi nhóm phải dùng Plotly.react + uirevision
     assert "Plotly.react(" in js
-    assert "uirevision: 'breadth'" in js
+    assert "layout.uirevision = 'breadth'" in js
 
 
 def test_js_cleans_null_values_and_connectgaps():
