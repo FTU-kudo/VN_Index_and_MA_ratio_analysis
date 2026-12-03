@@ -310,8 +310,31 @@ def process_data(full_df: pd.DataFrame) -> pd.DataFrame:
     return daily_stats
 
 
+# 3 màu cho O / H / L trong tooltip (style="color:..." được Plotly cho phép trong text).
+# O/H/L là 3 mức giá rất dễ nhầm với nhau -> tô màu để đọc nhanh.
+HOVER_O_COLOR = "#2563eb"      # xanh dương
+HOVER_H_COLOR = "#16a34a"      # xanh lá
+HOVER_L_COLOR = "#dc2626"      # đỏ
+
+#: Bảng màu O/H/L — dùng cho test và để ghi tài liệu (tooltip luôn đi kèm nhãn O/H/L
+#: nên người xem không cần bảng chú giải riêng).
+HOVER_OHLC_COLORS = {"O": HOVER_O_COLOR, "H": HOVER_H_COLOR, "L": HOVER_L_COLOR}
+
+
+def hover_ohlc_row() -> str:
+    """Dòng O / H / L tô 3 màu, ở dạng template Plotly ĐÃ escape cho `str.format`.
+
+    Lưu ý: `INDEX_HOVER.format(label=...)` sẽ hiểu `{{`/`}}` là `{`/`}` — nên ở đây phải
+    viết `%{{customdata[0]:,.2f}}` để sau `.format()` còn đúng `%{customdata[0]:,.2f}`.
+    """
+    o = f'<span style="color:{HOVER_O_COLOR}"><b>O</b> %{{{{customdata[0]:,.2f}}}}</span>'
+    h = f'<span style="color:{HOVER_H_COLOR}"><b>H</b> %{{{{customdata[1]:,.2f}}}}</span>'
+    lo = f'<span style="color:{HOVER_L_COLOR}"><b>L</b> %{{{{customdata[2]:,.2f}}}}</span>'
+    return f"{o} &nbsp;·&nbsp; {h} &nbsp;·&nbsp; {lo}"
+
+
 INDEX_HOVER = (
-    "<b>{label}</b> %{{y:,.2f}}<br>O %{{customdata[0]:,.2f}} · H %{{customdata[1]:,.2f}} · L %{{customdata[2]:,.2f}}"
+    "<b>{label}</b> %{{y:,.2f}}<br>" + hover_ohlc_row() +
     "<br>Vol %{{customdata[3]:,.0f}}<extra></extra>"
 )
 

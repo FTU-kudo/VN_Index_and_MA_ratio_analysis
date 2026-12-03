@@ -2,6 +2,33 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [1.4.3] - 04/12/2026 — Tooltip: tô 3 màu cho O / H / L
+
+### 🎨 Thay đổi
+Trong tooltip của đường chỉ số, ba mức giá **O / H / L** trước đây cùng một màu nên rất dễ đọc
+nhầm. Nay mỗi mức có màu riêng và in đậm:
+
+| | Màu | Mã |
+|---|---|---|
+| **O** (Open) | xanh dương | `#2563eb` |
+| **H** (High) | xanh lá | `#16a34a` |
+| **L** (Low) | đỏ | `#dc2626` |
+
+- Áp dụng ở **hai nơi** để không lệch nhau: `analysis.INDEX_HOVER` (lúc build chart) và
+  template trong `build_pages.py` (dùng khi đổi nhóm ngành).
+- Màu khai báo một chỗ: `analysis.HOVER_OHLC_COLORS`, có test so khớp với bản JS.
+- Dùng `<span style="color:...">` — Plotly cho phép trong text; đã kiểm chứng tooltip render
+  thành `<tspan style="fill:#2563eb">…` chứ không lộ markup ra ngoài.
+- Thêm khoảng trắng `&nbsp;` quanh dấu `·` cho dễ đọc.
+
+### 🧪 Test
+- `tests/test_breadth_pipeline.py` +4: 3 màu phải khác nhau, template `INDEX_HOVER` có đủ màu và
+  placeholder đúng (không lỗi `{{`/`}}` của `str.format`), trace trong figure có màu, template
+  runtime trong JS khớp màu với Python.
+- `tests/test_pages_e2e.py` +2: hover thật vào biểu đồ rồi kiểm tra `<tspan>` có đủ 3 mã màu và
+  **không** lộ markup (`<span`, `&nbsp;`) ra text.
+- Tổng: **150 passed**.
+
 ## [1.4.2] - 04/12/2026 — SỬA GẤP: đổi nhóm ngành làm TRỐNG phần đầu đồ thị
 
 ### 🐞 Triệu chứng
@@ -84,7 +111,7 @@ và `[0, 0.388]`). Bug nằm ở `react()` chứ không phải ở dữ liệu.
   Test này đã được kiểm chứng là **fail** khi tái tạo lại bug ⇒ chặn được hồi quy.
 - 4 test tĩnh nữa trong `tests/test_build_pages.py` (phải dùng `cloneLayout`, giữ domain, gán lại
   title qua `Object.assign`).
-- Tổng: **144 passed** (xem 1.4.2).
+- Tổng: **150 passed** (xem 1.4.3).
 
 ## [1.4.0] - 03/12/2026 — Biểu đồ 2 tầng, hết giật khi đổi nhóm ngành, breadth chính xác hơn
 

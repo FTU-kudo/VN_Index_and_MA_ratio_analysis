@@ -336,3 +336,42 @@ def test_reference_lines_annotated_inside_plot():
         if a.text in ("20%", "50%", "80%"):
             assert a.xref == "x2 domain"
             assert a.xanchor == "left"
+
+
+# ── 6. Tooltip O / H / L tô 3 màu ─────────────────────────────────────────────
+
+def test_ohlc_hover_colors_are_distinct():
+    assert len(set(analysis.HOVER_OHLC_COLORS.values())) == 3, "O, H, L phải 3 màu khác nhau"
+    for label in ("O", "H", "L"):
+        assert label in analysis.HOVER_OHLC_COLORS
+
+
+def test_index_hover_template_has_colored_ohlc():
+    """`INDEX_HOVER.format()` phải sinh ra <span style="color:..."> cho từng mức giá.
+
+    Lưu ý: template dùng `str.format` nên `%{{customdata[0]}}` -> `%{customdata[0]}`.
+    """
+    tpl = analysis.INDEX_HOVER.format(label="VN-Index")
+    for label, color in analysis.HOVER_OHLC_COLORS.items():
+        assert f'color:{color}' in tpl, f"thiếu màu cho {label}"
+    # đúng 1 dấu ngoặc nhọn trong placeholder Plotly
+    assert "%{customdata[0]:,.2f}" in tpl
+    assert "{{" not in tpl and "}}" not in tpl
+    assert "%{y:,.2f}" in tpl and "%{customdata[3]:,.0f}" in tpl
+
+
+def test_chart_traces_use_colored_hover(tmp_path=None):
+    fig = _figure()
+    idx = [t for t in fig.data if t.hovertemplate and "customdata[0]" in t.hovertemplate][0]
+    for color in analysis.HOVER_OHLC_COLORS.values():
+        assert color in idx.hovertemplate
+
+
+def test_runtime_template_colors_ohlc():
+    """Template dùng khi đổi nhóm ngành (build_pages) cũng phải tô màu O/H/L."""
+    js = build_pages.BOTTOM_SNIPPET
+    assert "OHLC_COLORS = { o: '#2563eb', h: '#16a34a', l: '#dc2626' }" in js
+    assert "ohlcRow" in js and "<b>O</b>" in js and "<b>H</b>" in js and "<b>L</b>" in js
+    # màu phải khớp nguồn Python
+    for color in analysis.HOVER_OHLC_COLORS.values():
+        assert color in js
