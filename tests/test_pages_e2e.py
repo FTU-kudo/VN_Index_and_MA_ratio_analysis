@@ -185,6 +185,9 @@ setTimeout(async () => {
   };
   out.defaultRange = xRange();
   out.defaultMsg = msg();
+  out.accessLabelVi = D.getElementById('vn-access-label').textContent;
+  out.dataLabelVi = D.getElementById('vn-data-label').textContent;
+  out.dataThroughVi = D.getElementById('vn-data-through').textContent;
 
   // (a) pills: bấm là áp dụng ngay
   pill('3M');
@@ -248,6 +251,9 @@ setTimeout(async () => {
     apply: D.getElementById('vn-tb-apply').textContent,
     all: D.querySelector('.vn-pill[data-span="all"]').textContent,
   };
+  out.accessLabelEn = D.getElementById('vn-access-label').textContent;
+  out.dataLabelEn = D.getElementById('vn-data-label').textContent;
+  out.dataThroughEn = D.getElementById('vn-data-through').textContent;
   D.getElementById('vn-theme-toggle').click();
   await sleep(700);
   const L = gd().layout;
@@ -426,6 +432,17 @@ def test_access_time_day_not_truncated(timebar):
     assert int(m.group(1)) == vn_now.day, f"ngày hiển thị sai: {txt} (hôm nay {vn_now.day})"
     assert int(m.group(2)) == vn_now.month, f"tháng hiển thị sai: {txt}"
     assert int(m.group(3)) == vn_now.year
+
+
+def test_access_label_vietnamese_and_data_through(timebar):
+    """VI phải là 'Truy cập lúc:'; ngày dữ liệu mới nhất hiện ở cả VI và EN."""
+    assert timebar["accessLabelVi"] == "🕐 Truy cập lúc:", timebar["accessLabelVi"]
+    assert timebar["dataLabelVi"] == "📅 Dữ liệu đến:", timebar["dataLabelVi"]
+    assert timebar["accessLabelEn"] == "🕐 Accessed at:", timebar["accessLabelEn"]
+    assert timebar["dataLabelEn"] == "📅 Data through:", timebar["dataLabelEn"]
+    # ngày dữ liệu = ngày cuối của BREADTH_DATA.dates, định dạng dd/mm/yyyy
+    assert timebar["dataThroughVi"] == "03/12/2026", timebar["dataThroughVi"]
+    assert timebar["dataThroughEn"] == timebar["dataThroughVi"]
 
 
 def test_timebar_no_js_errors(timebar):

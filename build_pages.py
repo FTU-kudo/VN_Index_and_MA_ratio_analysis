@@ -303,7 +303,7 @@ TOP_BAR = """\
       &#128161;&nbsp;<span id="vn-hint-text">R&#234; chu&#7897;t &#273;&#7875; xem ch&#7881; s&#7889; + MA Ratio</span>
     </div>
     <div class="vn-muted">
-      &#128336;&nbsp;Accessed at:&nbsp;<strong><span id="vn-access-time">&#8211;</span></strong>
+      <span id="vn-access-label">&#128336;&nbsp;Truy c&#7853;p l&#250;c:</span>&nbsp;<strong><span id="vn-access-time">&#8211;</span></strong>&nbsp;&middot;&nbsp;<span id="vn-data-label">&#128197;&nbsp;D&#7919; li&#7879;u &#273;&#7871;n:</span>&nbsp;<strong><span id="vn-data-through">&#8211;</span></strong>
     </div>
   </div>
  </div>
@@ -447,6 +447,8 @@ window.BREADTH_DATA = {groups_json};
       yRight: 'Tỷ lệ cổ phiếu > MA (%)',
       langBtn: '🌐 VI',
       hoverHint: 'Rê chuột để xem chỉ số + MA Ratio',
+      accessLabel: '🕐 Truy cập lúc:',
+      dataThroughLabel: '📅 Dữ liệu đến:',
       tbTitle: '⏱️ Khoảng thời gian',
       tbAll: 'Toàn bộ',
       tbFrom: 'Từ ngày:',
@@ -466,6 +468,8 @@ window.BREADTH_DATA = {groups_json};
       yRight: 'Stocks above MA (%)',
       langBtn: '🌐 EN',
       hoverHint: 'Hover to see index + MA ratio',
+      accessLabel: '🕐 Accessed at:',
+      dataThroughLabel: '📅 Data through:',
       tbTitle: '⏱️ Time range',
       tbAll: 'All',
       tbFrom: 'From:',
@@ -574,6 +578,18 @@ window.BREADTH_DATA = {groups_json};
   /* Chuỗi ngày (YYYY-MM-DD) -> mốc ms, để Plotly nhận đúng trục thời gian. */
   function toTimes(dates) {
     return (dates || []).map(function (d) { return d + 'T00:00:00'; });
+  }
+
+  /* Ngày dữ liệu mới nhất = ngày cuối của BREADTH_DATA.dates (định dạng dd/mm/yyyy).
+     Hiển thị cạnh "Truy cập lúc" để người dùng biết dữ liệu cập nhật đến ngày nào. */
+  function renderDataThrough() {
+    var el = document.getElementById('vn-data-through');
+    if (!el) return;
+    var dates = (window.BREADTH_DATA && window.BREADTH_DATA.dates) || [];
+    var last = dates.length ? dates[dates.length - 1] : null;
+    if (!last) { el.textContent = '–'; return; }
+    var p = String(last).split('-');
+    el.textContent = (p.length === 3) ? (p[2] + '/' + p[1] + '/' + p[0]) : String(last);
   }
 
   function renderIndexInfo(groupCode) {
@@ -1168,6 +1184,11 @@ window.BREADTH_DATA = {groups_json};
     if (tb) tb.textContent = isDark ? '☀️ Light' : '🌙 Dark';
     var hint = document.getElementById('vn-hint-text');
     if (hint && t.hoverHint) hint.textContent = t.hoverHint;
+    var al = document.getElementById('vn-access-label');
+    if (al && t.accessLabel) al.textContent = t.accessLabel;
+    var dl = document.getElementById('vn-data-label');
+    if (dl && t.dataThroughLabel) dl.textContent = t.dataThroughLabel;
+    renderDataThrough();
     document.body.classList.toggle('dark-mode', isDark);
     populateGroups();
     syncTimebarUI();

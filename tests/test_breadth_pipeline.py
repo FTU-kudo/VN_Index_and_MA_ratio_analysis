@@ -568,6 +568,25 @@ def test_plotly_dark_mode_relayout_keys():
     assert "renderIndexInfo(currentGroup);" in js
 
 
+def test_access_label_and_data_through_present():
+    """VI: 'Truy cập lúc:' (không còn 'Accessed at:'); cả VI/EN đều hiện ngày dữ liệu mới nhất."""
+    tb = build_pages.TOP_BAR
+    assert 'id="vn-access-label"' in tb
+    assert 'id="vn-data-through"' in tb
+    assert 'id="vn-data-label"' in tb
+    # mặc định tiếng Việt
+    assert 'Truy c' in tb and 'D' in tb  # entity-encoded, kiểm tra chi tiết ở E2E
+    js = build_pages.BOTTOM_SNIPPET
+    assert "accessLabel: '🕐 Truy cập lúc:'" in js
+    assert "accessLabel: '🕐 Accessed at:'" in js
+    assert "dataThroughLabel: '📅 Dữ liệu đến:'" in js
+    assert "dataThroughLabel: '📅 Data through:'" in js
+    assert "function renderDataThrough()" in js
+    assert "BREADTH_DATA.dates" in js
+    assert "vn-data-through" in js
+    assert "vn-access-label" in js and "vn-data-label" in js
+
+
 def test_js_date_padding_does_not_truncate():
     """Hồi quy: ('0'+15).slice(0,2) === '01' -> ngày 15 thành 01 (bug của cả 'Accessed at').
 
