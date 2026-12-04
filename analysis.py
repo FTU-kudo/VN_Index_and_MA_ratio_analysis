@@ -160,10 +160,20 @@ def save_pdf(fig, pdf_file: str, width: int = 1200, height: int = 850) -> None:
         raise
 
 
-def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date: str, max_workers: int = 5):
+def history_fetch_start(start_date: str, cached_last_date=None, force_full: bool = False) -> str:
+    """Chọn ngày bắt đầu fetch: full refresh bỏ qua cache cursor; bình thường tải bù 14 ngày."""
+    if cached_last_date is not None and not force_full:
+        return (pd.to_datetime(cached_last_date) - pd.Timedelta(days=14)).strftime("%Y-%m-%d")
+    return str(start_date)
+
+
+def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date: str,
+                        max_workers: int = 5, force_full: bool = False,
+                        fetch_coverage: dict | None = None):
     """
     Tải dữ liệu OHLCV từ Yuanta API kết hợp cache CSV cục bộ.
-    Sử dụng ThreadPoolExecutor để tối ưu tốc độ tải mà vẫn an toàn cho API.
+    `force_full=True` bỏ qua incremental cursor và tải lại mọi mã từ start_date, nhưng vẫn
+    merge/upsert với cache cũ (không xoá dữ liệu của mã không còn trong danh sách hiện tại).
     """
     csv_file = "hose_6years_data.csv"
     cached_df = None
@@ -174,9 +184,11 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
             cached_df = pd.read_csv(csv_file)
             cached_df["time"] = pd.to_datetime(cached_df["time"]).dt.date
             last_date = cached_df["time"].max()
-            # Lùi lại 14 ngày để bù các phiên nghỉ/giá điều chỉnh/lỗi cache, chỉ tải phần dữ liệu mới
-            fetch_start = (pd.to_datetime(last_date) - pd.Timedelta(days=14)).strftime("%Y-%m-%d")
-            print(f"Đã có cache đến {last_date}. Chỉ tải bổ sung từ {fetch_start}...")
+            fetch_start = history_fetch_start(start_date, last_date, force_full=force_full)
+            if force_full:
+                print(f"Đã có cache đến {last_date}; full refresh mọi mã từ {fetch_start} (sẽ merge, không xoá cache).")
+            else:
+                print(f"Đã có cache đến {last_date}. Chỉ tải bổ sung từ {fetch_start}...")
         except Exception as e:
             print("Lỗi khi đọc file CSV cache, sẽ tải lại toàn bộ:", e)
             cached_df = None
@@ -200,7 +212,17 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
                 df = future.result()
                 if df is not None and not df.empty:
                     all_data.append(df)
+                    if fetch_coverage is not None:
+                        fetch_coverage[sym] = {
+                            "rows": int(len(df)), "first": str(min(df["time"])), "last": str(max(df["time"])),
+                            "status": "ok",
+                        }
+                elif fetch_coverage is not None:
+                    fetch_coverage[sym] = {"rows": 0, "first": None, "last": None, "status": "no_data"}
             except Exception as e:
+                if fetch_coverage is not None:
+                    fetch_coverage[sym] = {"rows": 0, "first": None, "last": None,
+                                           "status": f"error: {type(e).__name__}"}
                 print(f"Lỗi khi tải dữ liệu mã {sym}: {e}")
 
             if completed % 10 == 0 or completed == total:
@@ -213,8 +235,8 @@ def get_historical_data(client: YuantaClient, symbols, start_date: str, end_date
         f"bar bị loại={client.dropped_bars} | nguồn={client.source_usage}"
     )
     if not all_data:
-        # fetch_start luôn lùi 14 ngày so với cache => nếu API hoạt động thì CHẮC CHẮN có dữ liệu mới.
-        # Không có nghĩa là API hỏng -> dừng hẳn, tránh xuất bản biểu đồ cũ như thể là mới.
+        # Khi không có cache, API phải trả ít nhất một mã; nếu cache tồn tại, lỗi fetch không được
+        # âm thầm xuất bản lại chart cũ như thể vừa cập nhật thành công.
         print("LỖI NGHIÊM TRỌNG: Không tải được dữ liệu mới từ Yuanta API (xem các dòng [YuantaClient] phía trên).")
         sys.exit(1)
 
@@ -493,6 +515,46 @@ def export_all_groups_json(
     with open(output_json, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False)
     print(f"Đã xuất dữ liệu các nhóm ngành ra {output_json}")
+
+
+def write_stock_history_coverage(full_df: pd.DataFrame, symbols, start_date: str,
+                                 fetch_coverage: dict | None = None,
+                                 output_json: str = "output/full_history_coverage.json") -> dict:
+    """Ghi manifest nhỏ kiểm chứng mã nào có lịch sử và phạm vi ngày thực tế trong cache."""
+    expected = sorted({str(s).upper() for s in symbols})
+    per_symbol = {}
+    if full_df is not None and not full_df.empty:
+        for code, group in full_df.groupby("symbol"):
+            per_symbol[str(code).upper()] = {
+                "rows": int(len(group)),
+                "first": str(min(group["time"])),
+                "last": str(max(group["time"])),
+            }
+    report = {
+        "generated_at": datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d %H:%M:%S"),
+        "requested_from": start_date,
+        "requested_symbols": len(expected),
+        "symbols_with_history": sum(1 for code in expected if code in per_symbol),
+        "symbols_without_history": [code for code in expected if code not in per_symbol],
+        "symbols_fetched_this_run": sum(1 for code in expected if (fetch_coverage or {}).get(code, {}).get("rows", 0) > 0),
+        "fetch_first": min((v["first"] for v in (fetch_coverage or {}).values() if v.get("first")), default=None),
+        "fetch_last": max((v["last"] for v in (fetch_coverage or {}).values() if v.get("last")), default=None),
+        "overall_first": min((v["first"] for v in per_symbol.values()), default=None),
+        "overall_last": max((v["last"] for v in per_symbol.values()), default=None),
+        "per_symbol": {code: {
+            **per_symbol[code],
+            "fetch": (fetch_coverage or {}).get(code, {"rows": 0, "first": None, "last": None, "status": "not_requested"}),
+        } for code in expected if code in per_symbol},
+        "fetch_without_data": {code: (fetch_coverage or {}).get(code, {"status": "not_requested"})
+                               for code in expected if (fetch_coverage or {}).get(code, {}).get("rows", 0) == 0},
+        "universe_note": "Historical breadth uses the currently returned constituent list; historical membership snapshots are not available in this pipeline.",
+    }
+    os.makedirs(os.path.dirname(output_json) or ".", exist_ok=True)
+    with open(output_json, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    print(f"Đã ghi coverage report: {output_json} ({report['symbols_with_history']}/{len(expected)} mã; "
+          f"{report['overall_first']} -> {report['overall_last']})")
+    return report
 
 
 def get_vnindex(store: IndexStore) -> pd.DataFrame:
@@ -792,6 +854,8 @@ def send_email_with_pdfs(pdf_files):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="VN-Index & MA Ratio Analysis Pipeline (Yuanta API)")
     parser.add_argument("--build", action="store_true", help="Chỉ tải dữ liệu, tính toán & vẽ biểu đồ")
+    parser.add_argument("--full-history", action="store_true",
+                        help="Tải lại OHLCV cổ phiếu từ 2010, vẽ toàn bộ lịch sử và ghi coverage report")
     parser.add_argument("--send-email", action="store_true", help="Chỉ gửi email với các PDF đã có sẵn")
     parser.add_argument(
         "--index-group",
@@ -805,8 +869,10 @@ if __name__ == "__main__":
     run_build = args.build or no_flag
     run_send = args.send_email or no_flag
 
-    fetch_start_date = "2020-06-25"
-    plot_start_date = "2021-06-25"
+    # Mặc định hiển thị toàn bộ lịch sử có trong cache. --full-history bắt buộc tải lại
+    # từng mã từ 2010 thay vì chỉ lấy phần incremental sau ngày cuối cache.
+    fetch_start_date = "2010-01-01"
+    plot_start_date = "2010-01-01"
     end_date = datetime.now(ZoneInfo("Asia/Ho_Chi_Minh")).strftime("%Y-%m-%d")
 
     pdf_files = [
@@ -827,7 +893,11 @@ if __name__ == "__main__":
                 symbols = get_hose_symbols(client)
 
         if symbols:
-            df = get_historical_data(client, symbols, fetch_start_date, end_date)
+            fetch_coverage = {} if args.full_history else None
+            df = get_historical_data(client, symbols, fetch_start_date, end_date,
+                                     force_full=args.full_history, fetch_coverage=fetch_coverage)
+            if args.full_history:
+                write_stock_history_coverage(df, symbols, fetch_start_date, fetch_coverage=fetch_coverage)
             if not df.empty:
                 # Lọc dữ liệu đúng theo nhóm chỉ số/ngành đang chọn (nếu dùng cache chung)
                 df_group = df[df["symbol"].isin(symbols)].copy()

@@ -117,7 +117,20 @@ The fetch is an **upsert, not a delete/rewrite**: existing rows are preserved un
 
 The full loader requests history from `2010-01-01` for all configured indices. Yuanta returns only the dates for which each index has actually been recorded, so indices created later begin at their first returned bar rather than receiving fabricated pre-inception rows. The explicitly supplied VN100 inception/base date is `2014-01-24`, and full refresh requests for VN100 start at that date. The Actions report records the requested start and actual first bar separately for each code; inspect these fields to validate the result.
 
-The existing **“Fetch Index OHLCV (Yuanta TradingView)”** workflow remains the daily incremental updater. Its `full` input can also force a complete refresh, but for the planned one-time operation use the dedicated workflow above so the confirmation, coverage summary, and report are easy to find.
+The existing **“Fetch Index OHLCV (Yuanta TradingView)”** workflow remains the daily updater for index values; it does not download constituent-stock histories used by MA Ratio.
+
+### Full market-breadth backfill (stocks + dashboard)
+
+The index history workflow above only backfills index OHLCV. To extend the web chart's MA10/20/50/200 ratios, the constituent stocks' OHLCV must also be fetched. Run the separate manual workflow:
+
+1. Open **Actions → “Full Market Breadth History (2010 → latest)” → Run workflow**.
+2. Select **`main`** and set `confirm_full_history` to **`yes`**.
+3. This restores the stock-history cache, re-fetches every currently returned HOSE stock from `2010-01-01`, merges it with the cache (no rows are deleted), recomputes all ratios, sets the chart's “All” range to the full available series, rebuilds `docs/index.html`, and commits the dashboard plus `output/full_history_coverage.json`.
+4. Review the run summary and the coverage report. The report shows first/last actual dates and row counts per stock; the workflow refuses to publish if coverage is not near 2010 or fewer than 80% of requested symbols returned history. It also uploads the stock cache as a 30-day artifact.
+
+Normal daily builds continue incremental fetching but now plot from `2010-01-01` onward, so the full-history view remains after the one-time backfill. The date range is bounded by actual returned data and MA warm-up: MA200 does not become valid until enough prior trading sessions exist.
+
+**Historical-universe caveat:** the current pipeline gets the current HOSE/index constituents and applies that set to historical prices; it does not have archived daily constituent membership lists. Therefore old breadth is a retrospective calculation using the current returned universe, not an exact reconstruction of the constituents that were listed on each historical date. The coverage report records this limitation.
 
 ### Unit conventions (important)
 

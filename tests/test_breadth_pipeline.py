@@ -28,6 +28,40 @@ import analysis  # noqa: E402
 import build_pages  # noqa: E402
 
 
+def test_full_history_fetch_bypasses_cache_cursor_and_default_fetch_keeps_overlap():
+    assert analysis.history_fetch_start("2010-01-01", "2026-12-03", force_full=True) == "2010-01-01"
+    assert analysis.history_fetch_start("2010-01-01", "2026-12-03", force_full=False) == "2026-11-19"
+    assert analysis.history_fetch_start("2010-01-01", None, force_full=False) == "2010-01-01"
+
+
+def test_full_history_coverage_report_records_per_symbol(tmp_path):
+    import json
+    rows = pd.DataFrame({
+        "symbol": ["AAA", "AAA", "BBB"],
+        "time": [pd.Timestamp("2010-01-04").date(), pd.Timestamp("2010-01-05").date(),
+                 pd.Timestamp("2014-01-24").date()],
+    })
+    path = tmp_path / "coverage.json"
+    fetched = {
+        "AAA": {"rows": 2, "first": "2010-01-04", "last": "2010-01-05", "status": "ok"},
+        "BBB": {"rows": 0, "first": None, "last": None, "status": "no_data"},
+        "CCC": {"rows": 0, "first": None, "last": None, "status": "no_data"},
+    }
+    report = analysis.write_stock_history_coverage(
+        rows, ["AAA", "BBB", "CCC"], "2010-01-01", fetch_coverage=fetched, output_json=str(path))
+    persisted = json.loads(path.read_text(encoding="utf-8"))
+    assert report["overall_first"] == "2010-01-04"
+    assert report["overall_last"] == "2014-01-24"
+    assert report["symbols_with_history"] == 2
+    assert report["symbols_fetched_this_run"] == 1
+    assert report["fetch_first"] == "2010-01-04"
+    assert report["symbols_without_history"] == ["CCC"]
+    assert persisted["per_symbol"]["AAA"]["rows"] == 2
+    assert persisted["per_symbol"]["AAA"]["fetch"]["status"] == "ok"
+    assert persisted["fetch_without_data"]["BBB"]["status"] == "no_data"
+    assert "currently returned constituent list" in persisted["universe_note"]
+
+
 # ── 1. Dữ liệu: NaN thay vì 0 ─────────────────────────────────────────────────
 
 def _panel(extra_late_symbol=True):
