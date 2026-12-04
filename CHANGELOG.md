@@ -2,6 +2,26 @@
 
 Tất cả các thay đổi đáng chú ý của dự án **VN-Index & MA Ratio Analysis** sẽ được ghi lại trong tập tin này.
 
+## [2.0.0] - 04/12/2026 — Backfill toàn bộ lịch sử Market Breadth từ 2010
+
+### 📈 Hiển thị lịch sử cổ phiếu và MA Ratio đầy đủ hơn
+- Nguyên nhân web chỉ hiển thị từ 06/2021: workflow index backfill chỉ tải lịch sử chỉ số;
+  stock cache được lấy từ 06/2020 và chart bị cắt cứng từ 06/2021.
+- Thêm `analysis.py --full-history`: bỏ qua cursor cache, yêu cầu TradingView tải tất cả mã HOSE
+  từ `2010-01-01`, rồi merge/upsert với cache; không xoá dữ liệu mã cũ.
+- Mặc định build và mọi nhóm chuyển điểm bắt đầu đồ thị sang `2010-01-01`; các lần build hằng ngày
+  tiếp tục incremental nhưng không cắt chart trở lại năm 2021.
+- Thêm workflow thủ công `.github/workflows/full_market_breadth_history.yml`: main-only,
+  xác nhận `yes`, cache dùng chung, test, timeout 180 phút, rebuild GitHub Pages + PDF,
+  lưu coverage report từng mã, kiểm tra dữ liệu gần 2010 và >=80% mã có lịch sử trước khi publish,
+  upload stock cache artifact 30 ngày.
+- README phân biệt rõ workflow lịch sử chỉ số và workflow lịch sử cổ phiếu/MA Ratio; ghi chú giới hạn
+  historical universe (dùng danh sách constituents hiện tại, chưa có snapshot thành viên lịch sử).
+
+### 🧪 Test
+- +2 test chọn fetch start cho full/incremental mode và ghi coverage report theo mã.
+- Test suite: **161 passed, 26 skipped** (skips là test cần nguồn/network hoặc dependency kiểm thử tùy chọn).
+
 ## [1.9.0] - 04/12/2026 — Workflow backfill toàn bộ lịch sử chỉ số (2010 → hiện tại)
 
 ### 📚 Historical OHLCV full backfill
