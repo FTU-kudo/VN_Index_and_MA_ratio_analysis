@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-10 06:40:56 +0700",
+  "generated_at": "2026-12-11 08:57:39 +0700",
   "runner": {
     "country": "US",
-    "region": "Virginia",
+    "region": "Illinois",
     "org": "AS8075 Microsoft Corporation"
   },
   "probes": [
@@ -22,9 +22,9 @@
       "cf_ray": null,
       "via": "mly inter",
       "redirects": [],
-      "bytes": 215923,
-      "elapsed_s": 3.76,
-      "body_head": "{\"success\":true,\"response\":[{\"StockCode\":\"AAA\",\"Exchange\":\"HSX\",\"SymbolType\":\"ST\",\"RefP\":6140,\"CeilingP\":6560,\"FloorP\":5720,\"HighestP\":6230,\"LowestP\":6090,\"OpenP\":6140,\"AvgP\":6158.82,\"LastMP\":6220,\"LastMVol\":100,\"DeemP\":6220,\"DeemVol\":123600,\"TotalVol\":897200,\"TotalVal\":5525694000,\"FTBuyVol\":16200,\"",
+      "bytes": 204752,
+      "elapsed_s": 2.67,
+      "body_head": "{\"success\":true,\"response\":[{\"StockCode\":\"AAA\",\"Exchange\":\"HSX\",\"SymbolType\":\"ST\",\"RefP\":6170,\"CeilingP\":6600,\"FloorP\":5740,\"HighestP\":null,\"LowestP\":null,\"OpenP\":null,\"AvgP\":null,\"LastMP\":null,\"LastMVol\":null,\"DeemP\":null,\"DeemVol\":null,\"TotalVol\":null,\"TotalVal\":null,\"FTBuyVol\":0,\"FTSellVol\":0,\"FT",
       "json_s": null,
       "n_records": 412,
       "n_bars": 0
@@ -35,7 +35,7 @@
       "params": null,
       "challenge_followed": {
         "status": 200,
-        "bytes": 275
+        "bytes": 273
       },
       "status": 200,
       "content_type": "application/json",
@@ -43,9 +43,9 @@
       "cf_ray": null,
       "via": "mly inter",
       "redirects": [],
-      "bytes": 308,
-      "elapsed_s": 1.83,
-      "body_head": "{\"success\":true,\"response\":{\"IndexCode\":\"VNINDEX\",\"IndexName\":\"VN-INDEX\",\"RefIndex\":1642.96,\"CurrIndex\":1671.98,\"Ceiling\":13,\"Up\":214,\"NoChange\":51,\"Down\":113,\"Floor\":5,\"TotalVolTrade\":763754788,\"TotalValTrade\":14371555264290.0,\"TotalRecords\":0,\"CurrTradingSessionID\":\"99\",\"ListTransaction\":[]},\"erro",
+      "bytes": 281,
+      "elapsed_s": 1.52,
+      "body_head": "{\"success\":true,\"response\":{\"IndexCode\":\"VNINDEX\",\"IndexName\":\"VN-INDEX\",\"RefIndex\":1672.03,\"CurrIndex\":1672.03,\"Ceiling\":0,\"Up\":0,\"NoChange\":0,\"Down\":0,\"Floor\":0,\"TotalVolTrade\":0,\"TotalValTrade\":0.0,\"TotalRecords\":0,\"CurrTradingSessionID\":\"99\",\"ListTransaction\":[]},\"error\":null}",
       "json_s": null,
       "n_bars": 0
     },
@@ -61,7 +61,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -70,7 +70,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.75,
+      "elapsed_s": 1.35,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -90,7 +90,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -99,7 +99,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.37,
+      "elapsed_s": 1.99,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -119,7 +119,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 307
+        "bytes": 305
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -128,7 +128,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.77,
+      "elapsed_s": 1.15,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -148,7 +148,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 309
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -157,7 +157,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.24,
+      "elapsed_s": 1.91,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -177,7 +177,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -186,7 +186,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.59,
+      "elapsed_s": 0.95,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -206,7 +206,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -215,7 +215,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.33,
+      "elapsed_s": 2.26,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -235,7 +235,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 307
+        "bytes": 305
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -244,7 +244,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.66,
+      "elapsed_s": 1.45,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -264,7 +264,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 309
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -273,7 +273,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 1.81,
+      "elapsed_s": 1.86,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -293,7 +293,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -302,7 +302,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.47,
+      "elapsed_s": 1.14,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -331,7 +331,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 1.84,
+      "elapsed_s": 1.81,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -351,7 +351,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 307
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -360,7 +360,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.17,
+      "elapsed_s": 1.57,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -380,7 +380,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 309
+        "bytes": 305
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -389,7 +389,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 1.93,
+      "elapsed_s": 2.23,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -438,7 +438,7 @@
       },
       "challenge_followed": {
         "status": 200,
-        "bytes": 305
+        "bytes": 309
       },
       "status": 200,
       "content_type": "application/json; charset=utf-8",
@@ -447,7 +447,7 @@
       "via": "mly inter",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.18,
+      "elapsed_s": 2.22,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -461,36 +461,8 @@
       "params": {
         "symbol": "ACB",
         "resolution": "1D",
-        "from": 1794243600,
-        "to": 1797008400,
-        "limit": 100000
-      },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
-      "status": 200,
-      "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
-      "cf_ray": null,
-      "via": "mly inter",
-      "redirects": [],
-      "bytes": 1417,
-      "elapsed_s": 1.19,
-      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794268800,\"o\":20.5,\"h\":20.7,\"l\":20.5,\"c\":20.7,\"v\":7797200},{\"t\":1794355200,\"o\":20.7,\"h\":20.7,\"l\":20.35,\"c\":20.6,\"v\":9201400},{\"t\":1794441600,\"o\":20.45,\"h\":20.65,\"l\":20.4,\"c\":20.4,\"v\":6199300},{\"t\":1794528000,\"o\":20.35,\"h\":20.5,\"l\":20.3,\"c\":20.35,\"v\":10119400},{\"t\":1794787200,",
-      "json_s": "ok",
-      "n_bars": 21,
-      "kind": "stock_history",
-      "symbol": "ACB"
-    },
-    {
-      "name": "tv_stock_FPT",
-      "url": "https://ysradar.yuanta.com.vn/v2/tradingview/history",
-      "params": {
-        "symbol": "FPT",
-        "resolution": "1D",
-        "from": 1794243600,
-        "to": 1797008400,
+        "from": 1794330000,
+        "to": 1797094800,
         "limit": 100000
       },
       "challenge_followed": {
@@ -503,22 +475,22 @@
       "cf_ray": null,
       "via": "mly inter",
       "redirects": [],
-      "bytes": 1449,
-      "elapsed_s": 1.19,
-      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794268800,\"o\":50.44,\"h\":51.32,\"l\":49.76,\"c\":49.76,\"v\":7268500},{\"t\":1794355200,\"o\":49.85,\"h\":49.95,\"l\":49.07,\"c\":49.76,\"v\":6533000},{\"t\":1794441600,\"o\":49.85,\"h\":49.85,\"l\":48.34,\"c\":48.44,\"v\":17335200},{\"t\":1794528000,\"o\":48.39,\"h\":49.85,\"l\":48,\"c\":48.97,\"v\":14372200},{\"t\":17",
+      "bytes": 1479,
+      "elapsed_s": 1.51,
+      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794355200,\"o\":20.7,\"h\":20.7,\"l\":20.35,\"c\":20.6,\"v\":9201400},{\"t\":1794441600,\"o\":20.45,\"h\":20.65,\"l\":20.4,\"c\":20.4,\"v\":6199300},{\"t\":1794528000,\"o\":20.35,\"h\":20.5,\"l\":20.3,\"c\":20.35,\"v\":10119400},{\"t\":1794787200,\"o\":20.35,\"h\":20.45,\"l\":20.3,\"c\":20.45,\"v\":6816000},{\"t\":17948736",
       "json_s": "ok",
-      "n_bars": 21,
+      "n_bars": 22,
       "kind": "stock_history",
-      "symbol": "FPT"
+      "symbol": "ACB"
     },
     {
-      "name": "tv_stock_HPG",
+      "name": "tv_stock_FPT",
       "url": "https://ysradar.yuanta.com.vn/v2/tradingview/history",
       "params": {
-        "symbol": "HPG",
+        "symbol": "FPT",
         "resolution": "1D",
-        "from": 1794243600,
-        "to": 1797008400,
+        "from": 1794330000,
+        "to": 1797094800,
         "limit": 100000
       },
       "challenge_followed": {
@@ -531,11 +503,39 @@
       "cf_ray": null,
       "via": "mly inter",
       "redirects": [],
-      "bytes": 1416,
-      "elapsed_s": 1.5,
-      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794268800,\"o\":21.2,\"h\":21.5,\"l\":21.05,\"c\":21.25,\"v\":17283100},{\"t\":1794355200,\"o\":21.2,\"h\":21.35,\"l\":21.15,\"c\":21.35,\"v\":10152300},{\"t\":1794441600,\"o\":21.3,\"h\":21.35,\"l\":21.05,\"c\":21.05,\"v\":14696900},{\"t\":1794528000,\"o\":21.05,\"h\":21.2,\"l\":21,\"c\":21.05,\"v\":9460100},{\"t\":179478",
+      "bytes": 1504,
+      "elapsed_s": 0.92,
+      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794355200,\"o\":49.85,\"h\":49.95,\"l\":49.07,\"c\":49.76,\"v\":6533000},{\"t\":1794441600,\"o\":49.85,\"h\":49.85,\"l\":48.34,\"c\":48.44,\"v\":17335200},{\"t\":1794528000,\"o\":48.39,\"h\":49.85,\"l\":48,\"c\":48.97,\"v\":14372200},{\"t\":1794787200,\"o\":48.88,\"h\":49.76,\"l\":48.29,\"c\":48.29,\"v\":6152200},{\"t\":17",
       "json_s": "ok",
-      "n_bars": 21,
+      "n_bars": 22,
+      "kind": "stock_history",
+      "symbol": "FPT"
+    },
+    {
+      "name": "tv_stock_HPG",
+      "url": "https://ysradar.yuanta.com.vn/v2/tradingview/history",
+      "params": {
+        "symbol": "HPG",
+        "resolution": "1D",
+        "from": 1794330000,
+        "to": 1797094800,
+        "limit": 100000
+      },
+      "challenge_followed": {
+        "status": 200,
+        "bytes": 303
+      },
+      "status": 200,
+      "content_type": "application/json; charset=utf-8",
+      "server": "nginx",
+      "cf_ray": null,
+      "via": "mly inter",
+      "redirects": [],
+      "bytes": 1475,
+      "elapsed_s": 1.25,
+      "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794355200,\"o\":21.2,\"h\":21.35,\"l\":21.15,\"c\":21.35,\"v\":10152300},{\"t\":1794441600,\"o\":21.3,\"h\":21.35,\"l\":21.05,\"c\":21.05,\"v\":14696900},{\"t\":1794528000,\"o\":21.05,\"h\":21.2,\"l\":21,\"c\":21.05,\"v\":9460100},{\"t\":1794787200,\"o\":21.1,\"h\":21.2,\"l\":20.95,\"c\":21.05,\"v\":10212600},{\"t\":179487",
+      "json_s": "ok",
+      "n_bars": 22,
       "kind": "stock_history",
       "symbol": "HPG"
     },
@@ -543,11 +543,11 @@
       "name": "v3_price_history_ACB",
       "url": "https://ysradarapi.yuanta.com.vn/api/v3/market_data/market_watch/price_history/ACB",
       "params": {
-        "from_date": "2026-11-10",
-        "to_date": "2026-12-10"
+        "from_date": "2026-11-11",
+        "to_date": "2026-12-11"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/ACB?from_date=2026-11-10&to_date=2026-12-10 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x748e474dd360>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.47,
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/ACB?from_date=2026-11-11&to_date=2026-12-11 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7bb4e42d94b0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.44,
       "kind": "stock_history_v3",
       "symbol": "ACB"
     },
@@ -558,8 +558,8 @@
         "from_date": "2026-11-01",
         "to_date": "2026-11-17"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VNINDEX?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x748e474ddab0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.5
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VNINDEX?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7bb4e42d9c00>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.24
     },
     {
       "name": "disc_price_history_VN30",
@@ -568,8 +568,8 @@
         "from_date": "2026-11-01",
         "to_date": "2026-11-17"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VN30?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x748e474de350>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.49
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VN30?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7bb4e42da4a0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.63
     }
   ],
   "winner": {
@@ -624,142 +624,142 @@
   ],
   "per_code": {
     "VN100": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VN30": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNALL": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNCOND": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNCONS": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNDIAMOND": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNENE": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNFIN": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNFINLEAD": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNFINSELECT": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNHEAL": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNIND": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNINDEX": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNIT": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNMAT": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNMID": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNREAL": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNSI": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNSML": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNUTI": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNX50": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     },
     "VNXALL": {
-      "fetched": 8,
-      "from": "2026-11-28",
+      "fetched": 9,
+      "from": "2026-11-29",
       "first": "2026-11-30",
-      "last": "2026-12-09"
+      "last": "2026-12-10"
     }
   },
   "summary": {
     "ok": 22,
     "total": 22,
-    "rows_total": 64790,
+    "rows_total": 64812,
     "failed": []
   },
   "status": "ok"
