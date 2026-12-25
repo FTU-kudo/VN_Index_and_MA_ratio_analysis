@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-12-24 22:53:53 +0700",
+  "generated_at": "2026-12-25 22:57:02 +0700",
   "runner": {
     "country": "US",
-    "region": "Illinois",
+    "region": "Texas",
     "org": "AS8075 Microsoft Corporation"
   },
   "probes": [
@@ -12,19 +12,16 @@
       "params": {
         "exchange": "HSX"
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 276
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
-      "bytes": 215586,
-      "elapsed_s": 3.03,
-      "body_head": "{\"success\":true,\"response\":[{\"StockCode\":\"AAA\",\"Exchange\":\"HSX\",\"SymbolType\":\"ST\",\"RefP\":6000,\"CeilingP\":6420,\"FloorP\":5580,\"HighestP\":6000,\"LowestP\":5800,\"OpenP\":5990,\"AvgP\":5941.48,\"LastMP\":5980,\"LastMVol\":100,\"DeemP\":5980,\"DeemVol\":64400,\"TotalVol\":884200,\"TotalVal\":5253461000,\"FTBuyVol\":100,\"FTS",
+      "bytes": 215778,
+      "elapsed_s": 2.25,
+      "body_head": "{\"success\":true,\"response\":[{\"StockCode\":\"AAA\",\"Exchange\":\"HSX\",\"SymbolType\":\"ST\",\"RefP\":5980,\"CeilingP\":6390,\"FloorP\":5570,\"HighestP\":6030,\"LowestP\":5910,\"OpenP\":5960,\"AvgP\":5977.81,\"LastMP\":5970,\"LastMVol\":100,\"DeemP\":5970,\"DeemVol\":16700,\"TotalVol\":578800,\"TotalVal\":3459957000,\"FTBuyVol\":87100,\"F",
       "json_s": null,
       "n_records": 412,
       "n_bars": 0
@@ -33,19 +30,16 @@
       "name": "control_index_transaction",
       "url": "https://ysradar.yuanta.com.vn/api/v3/market_data/price_board/index/index_transaction/VNINDEX",
       "params": null,
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 273
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
-      "bytes": 20107,
-      "elapsed_s": 1.5,
-      "body_head": "{\"success\":true,\"response\":{\"IndexCode\":\"VNINDEX\",\"IndexName\":\"VN-INDEX\",\"RefIndex\":1605.59,\"CurrIndex\":1571.11,\"Ceiling\":5,\"Up\":46,\"NoChange\":34,\"Down\":288,\"Floor\":11,\"TotalVolTrade\":685566418,\"TotalValTrade\":13076502900000.0,\"TotalRecords\":347,\"CurrTradingSessionID\":\"99\",\"ListTransaction\":[{\"Index",
+      "bytes": 20082,
+      "elapsed_s": 0.9,
+      "body_head": "{\"success\":true,\"response\":{\"IndexCode\":\"VNINDEX\",\"IndexName\":\"VN-INDEX\",\"RefIndex\":1571.11,\"CurrIndex\":1573.14,\"Ceiling\":9,\"Up\":180,\"NoChange\":49,\"Down\":146,\"Floor\":4,\"TotalVolTrade\":700359504,\"TotalValTrade\":13030512054080.0,\"TotalRecords\":347,\"CurrTradingSessionID\":\"99\",\"ListTransaction\":[{\"Index",
       "json_s": null,
       "n_bars": 0
     },
@@ -59,18 +53,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.36,
+      "elapsed_s": 0.74,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -88,18 +79,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.17,
+      "elapsed_s": 1.77,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -117,18 +105,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.45,
+      "elapsed_s": 0.77,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -146,18 +131,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 309
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.2,
+      "elapsed_s": 1.45,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -175,18 +157,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.44,
+      "elapsed_s": 0.75,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -204,18 +183,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.29,
+      "elapsed_s": 1.38,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -233,18 +209,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.37,
+      "elapsed_s": 0.74,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -262,18 +235,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.24,
+      "elapsed_s": 1.59,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -291,18 +261,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.43,
+      "elapsed_s": 0.65,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -320,18 +287,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.18,
+      "elapsed_s": 1.7,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -349,18 +313,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.36,
+      "elapsed_s": 0.7,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -378,18 +339,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 305
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.45,
+      "elapsed_s": 1.39,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -407,18 +365,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 307
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 489,
-      "elapsed_s": 1.36,
+      "elapsed_s": 0.7,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1794182400,\"o\":1728.27,\"h\":1728.27,\"l\":1701.9,\"c\":1714.32,\"v\":678512401},{\"t\":1794268800,\"o\":1725.64,\"h\":1743.07,\"l\":1714.32,\"c\":1743.07,\"v\":876999156},{\"t\":1794355200,\"o\":1742.67,\"h\":1751.57,\"l\":1734.25,\"c\":1746.9,\"v\":680426042},{\"t\":1794441600,\"o\":1746.7,\"h\":1746.9,\"l\":1731.",
       "json_s": "ok",
       "n_bars": 6,
@@ -436,18 +391,15 @@
         "to": 1794873600,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 309
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
       "bytes": 318980,
-      "elapsed_s": 2.19,
+      "elapsed_s": 1.39,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1262563200,\"o\":501.74,\"h\":517.05,\"l\":501.74,\"c\":517.05,\"v\":44914820},{\"t\":1262649600,\"o\":529.23,\"h\":539.39,\"l\":529.23,\"c\":532.53,\"v\":70051390},{\"t\":1262736000,\"o\":529.47,\"h\":538.84,\"l\":529.47,\"c\":534.46,\"v\":67363510},{\"t\":1262822400,\"o\":536.78,\"h\":540.77,\"l\":533.34,\"c\":533.34,",
       "json_s": "ok",
       "n_bars": 4206,
@@ -461,25 +413,22 @@
       "params": {
         "symbol": "ACB",
         "resolution": "1D",
-        "from": 1795453200,
-        "to": 1798218000,
+        "from": 1795539600,
+        "to": 1798304400,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 303
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
-      "bytes": 1479,
-      "elapsed_s": 1.29,
+      "bytes": 1546,
+      "elapsed_s": 0.69,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1795564800,\"o\":19.75,\"h\":19.9,\"l\":19.6,\"c\":19.85,\"v\":6444400},{\"t\":1795651200,\"o\":19.65,\"h\":19.7,\"l\":19.35,\"c\":19.5,\"v\":9113000},{\"t\":1795737600,\"o\":19.5,\"h\":19.65,\"l\":19.45,\"c\":19.55,\"v\":5946700},{\"t\":1795996800,\"o\":19.6,\"h\":19.65,\"l\":19.45,\"c\":19.6,\"v\":3157700},{\"t\":17960832",
       "json_s": "ok",
-      "n_bars": 22,
+      "n_bars": 23,
       "kind": "stock_history",
       "symbol": "ACB"
     },
@@ -489,25 +438,22 @@
       "params": {
         "symbol": "FPT",
         "resolution": "1D",
-        "from": 1795453200,
-        "to": 1798218000,
+        "from": 1795539600,
+        "to": 1798304400,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 301
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
-      "bytes": 1483,
-      "elapsed_s": 1.35,
+      "bytes": 1548,
+      "elapsed_s": 0.7,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1795564800,\"o\":46.48,\"h\":46.63,\"l\":45.02,\"c\":45.02,\"v\":9304700},{\"t\":1795651200,\"o\":44.58,\"h\":45.41,\"l\":43.5,\"c\":43.5,\"v\":13993100},{\"t\":1795737600,\"o\":43.8,\"h\":45.3,\"l\":43.75,\"c\":44.6,\"v\":12431700},{\"t\":1795996800,\"o\":44.9,\"h\":47.65,\"l\":44.7,\"c\":46.3,\"v\":17323800},{\"t\":179608",
       "json_s": "ok",
-      "n_bars": 22,
+      "n_bars": 23,
       "kind": "stock_history",
       "symbol": "FPT"
     },
@@ -517,25 +463,22 @@
       "params": {
         "symbol": "HPG",
         "resolution": "1D",
-        "from": 1795453200,
-        "to": 1798218000,
+        "from": 1795539600,
+        "to": 1798304400,
         "limit": 100000
       },
-      "challenge_followed": {
-        "status": 200,
-        "bytes": 303
-      },
+      "challenge_followed": null,
       "status": 200,
       "content_type": "application/json; charset=utf-8",
-      "server": "nginx",
+      "server": "VEdge",
       "cf_ray": null,
-      "via": "mly inter",
+      "via": "1.1 vedge",
       "redirects": [],
-      "bytes": 1473,
-      "elapsed_s": 1.35,
+      "bytes": 1541,
+      "elapsed_s": 0.68,
       "body_head": "{\"s\":\"ok\",\"bars\":[{\"t\":1795564800,\"o\":20.45,\"h\":20.65,\"l\":20.05,\"c\":20.05,\"v\":11252200},{\"t\":1795651200,\"o\":20,\"h\":20.1,\"l\":19.6,\"c\":19.6,\"v\":24564700},{\"t\":1795737600,\"o\":19.7,\"h\":20,\"l\":19.7,\"c\":19.9,\"v\":14858100},{\"t\":1795996800,\"o\":20.05,\"h\":20.1,\"l\":19.9,\"c\":20.05,\"v\":10332400},{\"t\":1796083200,",
       "json_s": "ok",
-      "n_bars": 22,
+      "n_bars": 23,
       "kind": "stock_history",
       "symbol": "HPG"
     },
@@ -543,11 +486,11 @@
       "name": "v3_price_history_ACB",
       "url": "https://ysradarapi.yuanta.com.vn/api/v3/market_data/market_watch/price_history/ACB",
       "params": {
-        "from_date": "2026-11-24",
-        "to_date": "2026-12-24"
+        "from_date": "2026-11-25",
+        "to_date": "2026-12-25"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/ACB?from_date=2026-11-24&to_date=2026-12-24 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7f8dd12f5600>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.45,
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/ACB?from_date=2026-11-25&to_date=2026-12-25 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7fa75d15c370>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.44,
       "kind": "stock_history_v3",
       "symbol": "ACB"
     },
@@ -558,8 +501,8 @@
         "from_date": "2026-11-01",
         "to_date": "2026-11-17"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VNINDEX?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7f8dd12f5bd0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.24
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VNINDEX?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7fa75d15dba0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.61
     },
     {
       "name": "disc_price_history_VN30",
@@ -568,8 +511,8 @@
         "from_date": "2026-11-01",
         "to_date": "2026-11-17"
       },
-      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VN30?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7f8dd12f6410>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
-      "elapsed_s": 16.24
+      "error": "ConnectTimeout: HTTPSConnectionPool(host='ysradarapi.yuanta.com.vn', port=443): Max retries exceeded with url: /api/v3/market_data/market_watch/price_history/VN30?from_date=2026-11-01&to_date=2026-11-17 (Caused by ConnectTimeoutError(<HTTPSConnection(host='ysradarapi.yuanta.com.vn', port=443) at 0x7fa75d15e3e0>, 'Connection to ysradarapi.yuanta.com.vn timed out. (connect timeout=8)'))",
+      "elapsed_s": 16.46
     }
   ],
   "winner": {
@@ -624,130 +567,130 @@
   ],
   "per_code": {
     "VN100": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VN30": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNALL": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNCOND": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNCONS": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNDIAMOND": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNENE": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNFIN": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNFINLEAD": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNFINSELECT": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNHEAL": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNIND": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNINDEX": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNIT": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNMAT": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNMID": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNREAL": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNSI": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNSML": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNUTI": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNX50": {
-      "fetched": 9,
-      "from": "2026-12-13",
+      "fetched": 10,
+      "from": "2026-12-14",
       "first": "2026-12-14",
-      "last": "2026-12-24"
+      "last": "2026-12-25"
     },
     "VNXALL": {
       "fetched": 7,
@@ -759,7 +702,7 @@
   "summary": {
     "ok": 22,
     "total": 22,
-    "rows_total": 65029,
+    "rows_total": 65050,
     "failed": []
   },
   "status": "ok"
